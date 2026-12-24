@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A held-out, multi-source forecast benchmark for long domestic taxi-outs at San Francisco International Airport.">
+  <title>SFO Taxi-Out Risk</title>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="results.js?v=heldout"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <div class="eyebrow"><span class="signal"></span> San Francisco International Airport</div>
+      <h1>SFO taxi-out risk</h1>
+      <p>Can coastal weather help predict a taxi-out lasting at least 25 minutes, using observations lagged before the 30-minute forecast cutoff?</p>
+      <dl class="protocol">
+        <div><dt>Train</dt><dd>Jan–Mar 2022</dd></div>
+        <div><dt>Tune</dt><dd>Jan–Mar 2023</dd></div>
+        <div><dt>Held out</dt><dd>Jan–Mar 2024</dd></div>
+      </dl>
+    </div>
+  </header>
+  <main class="wrap">
+    <section aria-labelledby="comparison">
+      <div class="section-head">
+        <div>
+          <h2 id="comparison">Held-out comparison</h2>
+          <p>Same scored flights for every model. Lower Brier and log loss are better.</p>
+        </div>
+        <fieldset class="segmented" id="cohort-controls">
+          <legend class="sr-only">Departure cohort</legend>
+          <button type="button" data-cohort="all" aria-pressed="true">All flights</button>
+          <button type="button" data-cohort="before" aria-pressed="false">Before closure</button>
+          <button type="button" data-cohort="closure" aria-pressed="false">During closure</button>
+        </fieldset>
+      </div>
+      <dl id="stats" class="stats" aria-live="polite"></dl>
+      <div class="table-card">
+        <table>
+          <caption class="sr-only">Held-out forecast scores by model</caption>
+          <thead><tr><th scope="col">Model</th><th scope="col">Brier</th><th scope="col">Log loss</th><th scope="col">Avg. precision</th><th scope="col">Mean risk</th></tr></thead>
+          <tbody id="scores"></tbody>
+        </table>
+      </div>
+      <p class="inference" id="inference"></p>
+    </section>
+    <section class="chart-card" aria-labelledby="chart-title">
+      <div class="section-head">
+        <div>
+          <h2 id="chart-title">Observed vs. forecast risk</h2>
+          <p id="chart-description"></p>
+        </div>
+        <fieldset class="segmented" id="chart-controls">
+          <legend class="sr-only">Chart view</legend>
+          <button type="button" data-chart="weekly" aria-pressed="true">Weekly</button>
+          <button type="button" data-chart="calibration" aria-pressed="false">Calibration</button>
+        </fieldset>
+      </div>
+      <div class="legend" id="legend"></div>
+      <canvas id="plot" role="img" aria-describedby="chart-description"></canvas>
+      <details><summary>Chart data</summary><div class="table-card compact" id="chart-table"></div></details>
+    </section>
+    <section class="notes" aria-labelledby="method">
+      <div><h2 id="method">How the replay works</h2>
+      <p>Each forecast uses the scheduled departure and nearby scheduled flights. Models then add SFO weather, followed by Oakland, Half Moon Bay, and offshore buoy observations. The join imposes 15 minutes of lag on surface weather and 60 minutes on the buoy.</p>
+      <p>The 28L closure started Jan 18. The cohort control describes that period. The closure flag is used only to group the results.</p></div>
+      <div><h2>Data and scope</h2>
+      <p>The target covers reported domestic departures with a taxi-out label. Published schedules and archive timestamps are retrospective, and delays in how observations actually reached operators remain unverified.</p>
+      <ul>
+        <li><a href="https://www.transtats.bts.gov/ONTIME/">BTS domestic flight records</a></li>
+        <li><a href="https://mesonet.agron.iastate.edu/request/download.phtml">Iowa Environmental Mesonet ASOS archive</a></li>
+        <li><a href="https://www.ndbc.noaa.gov/station_page.php?station=46026">NOAA offshore buoy 46026</a></li>
+        <li><a href="https://www.flysfo.com/about/media/press-releases/sfo-announces-taxiway-project-ahead-schedule-closed-runway-set-reopen">SFO construction timeline</a></li>
+      </ul></div>
+    </section>
+    <noscript>Enable JavaScript to open the benchmark tables and charts.</noscript>
+  </main>
+</body>
+</html>

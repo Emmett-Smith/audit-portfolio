@@ -1,0 +1,82 @@
+{
+  "asos-2022.csv": {
+    "cache_sha256": "ea99b80e7d4af889da710fb365e3a36e4956edd30ba98bfd35be93cf96708d2d",
+    "source_sha256": "ea99b80e7d4af889da710fb365e3a36e4956edd30ba98bfd35be93cf96708d2d",
+    "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=SFO&station=OAK&station=HAF&data=drct&data=sknt&data=vsby&data=skyc1&data=skyl1&data=skyc2&data=skyl2&data=skyc3&data=skyl3&data=skyc4&data=skyl4&data=tmpf&data=dwpf&data=metar&year1=2021&month1=12&day1=30&year2=2022&month2=4&day2=2&tz=Etc%2FUTC&format=onlycomma&missing=M&latlon=no&elev=no&direct=no&report_type=3&report_type=4"
+  },
+  "asos-2023.csv": {
+    "cache_sha256": "ffa6b3c8768574eebc3680e4364493e23e61fa5dc1a39d0895ef06be90ae1d98",
+    "source_sha256": "ffa6b3c8768574eebc3680e4364493e23e61fa5dc1a39d0895ef06be90ae1d98",
+    "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=SFO&station=OAK&station=HAF&data=drct&data=sknt&data=vsby&data=skyc1&data=skyl1&data=skyc2&data=skyl2&data=skyc3&data=skyl3&data=skyc4&data=skyl4&data=tmpf&data=dwpf&data=metar&year1=2022&month1=12&day1=30&year2=2023&month2=4&day2=2&tz=Etc%2FUTC&format=onlycomma&missing=M&latlon=no&elev=no&direct=no&report_type=3&report_type=4"
+  },
+  "asos-2024.csv": {
+    "cache_sha256": "024cf2ae22ef86b2a0ddb0fe5fff53cf78def1581017e3a8212029de6e3c341b",
+    "source_sha256": "024cf2ae22ef86b2a0ddb0fe5fff53cf78def1581017e3a8212029de6e3c341b",
+    "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=SFO&station=OAK&station=HAF&data=drct&data=sknt&data=vsby&data=skyc1&data=skyl1&data=skyc2&data=skyl2&data=skyc3&data=skyl3&data=skyc4&data=skyl4&data=tmpf&data=dwpf&data=metar&year1=2023&month1=12&day1=30&year2=2024&month2=4&day2=2&tz=Etc%2FUTC&format=onlycomma&missing=M&latlon=no&elev=no&direct=no&report_type=3&report_type=4"
+  },
+  "bts-2022-01.csv.gz": {
+    "cache_sha256": "12b558dd2403044cc0bf646ab0c6e49a8f49b96c304e11b3f60c439fb576aa15",
+    "source_sha256": "ca1ae860eaa54f1f5dca6764ae594359bd13bee5a98a9e1d39082733e2fffeeb",
+    "url": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2022_1.zip"
+  },
+  "bts-2022-02.csv.gz": {
+    "cache_sha256": "84e4ec828c9884816731ecead78d5afe9b4e437b8fc3c9731456f96b225cb1a2",
+    "source_sha256": "e9124a0af49f69fdf3354de28c929ed03ddf3e685b86820d08bff5230e786b8b",
+    "url": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2022_2.zip"
+  },
+  "bts-2022-03.csv.gz": {
+    "cache_sha256": "68b07d3b017004430d9ba598bf233b9547b9a3cdc07e9ef011fb4ff297daed64",
+    "source_sha256": "90ed43e200ba70e19c9817c7e08125245518fd083815b348ec0799aff0fd00c5",
+    "url": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2022_3.zip"
+  },
+  "bts-2023-01.csv.gz": {
+    "cache_sha256": "632f9d38292da7beb13164a82f1149142f8758dfd637b1fb07a6a7efffdf3f03",
+    "source_sha256": "327924faa362d360747e9e4cf37f461c877441916321754f1789fadd61fd403a",
+    "url": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2023_1.zip"
+  },
+  "bts-2023-02.csv.gz": {
+    "cache_sha256": "770c464fd3b13ad8167ebfdd1f89cd940985257fec7d21a099734529c7b6d7e0",
+    "source_sha256": "bfa6eb7bebb53f10603110aa11bdebf00a89f51d870b331f6565181bb943ddbf",
+    "url": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2023_2.zip"
+  },
+  "bts-2023-03.csv.gz": {
+    "cache_sha256": "b1f8f90886467f2857423cf0e830bfca8920b4011cefb94c1b3366ed8bb62364",
+    "source_sha256": "1a61dce7c50e5c4f074ebff69a833840f4c6be4e71d4a4707be540ace9e6d58b",
+    "url": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2023_3.zip"
+  },
+  "bts-2024-01.csv.gz": {
+    "cache_sha256": "00b809cb89a6b5d3ded89017ba2f39589d25f0ce4bbbf4f19fc5e15734d21310",
+    "source_sha256": "fe089b45523f9d4ac0ccd0e176a543d274e914ee5ae5bd384dbaafc7dc06ebfd",
+    "url": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_1.zip"
+  },
+  "bts-2024-02.csv.gz": {
+    "cache_sha256": "1ede22ee4710cde3e87bf91d68469c75a3daaac9acd6ab94307f5b09978d0bf0",
+    "source_sha256": "8463683d100504a97847497d2f2281008fd9add9639bf7436a9747032df15f9a",
+    "url": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_2.zip"
+  },
+  "bts-2024-03.csv.gz": {
+    "cache_sha256": "d1328c638ccf73201481114927edfdf7ac33d6c80ecbe117db8abbdb0f4b6aae",
+    "source_sha256": "e2c5021406f480e813a52a2ed795c251eb1169613da6a416daf88236db8c9013",
+    "url": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2024_3.zip"
+  },
+  "buoy-2021.gz": {
+    "cache_sha256": "fd3b849181a0f721ffbb72b15eeee1a5f2b14d63451ff246c77fe9e72aecf6de",
+    "source_sha256": "fd3b849181a0f721ffbb72b15eeee1a5f2b14d63451ff246c77fe9e72aecf6de",
+    "url": "https://www.ndbc.noaa.gov/data/historical/stdmet/46026h2021.txt.gz"
+  },
+  "buoy-2022.gz": {
+    "cache_sha256": "4e89fb5d0ace7735cbcb9c792c9f020488e8a8f75378e0d691b5a783ab87bc9f",
+    "source_sha256": "4e89fb5d0ace7735cbcb9c792c9f020488e8a8f75378e0d691b5a783ab87bc9f",
+    "url": "https://www.ndbc.noaa.gov/data/historical/stdmet/46026h2022.txt.gz"
+  },
+  "buoy-2023.gz": {
+    "cache_sha256": "26b955b6d1b5df9606db3b4ca885f169b55281d2530b405f162db96521fa3518",
+    "source_sha256": "26b955b6d1b5df9606db3b4ca885f169b55281d2530b405f162db96521fa3518",
+    "url": "https://www.ndbc.noaa.gov/data/historical/stdmet/46026h2023.txt.gz"
+  },
+  "buoy-2024.gz": {
+    "cache_sha256": "d6aecacdfafa7211d3aa2a95f3e8cb2ee496eb5087284e3b40946302cdb94e93",
+    "source_sha256": "d6aecacdfafa7211d3aa2a95f3e8cb2ee496eb5087284e3b40946302cdb94e93",
+    "url": "https://www.ndbc.noaa.gov/data/historical/stdmet/46026h2024.txt.gz"
+  }
+}
