@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f6ef">
+  <link rel="icon" href="data:,">
+  <title>First Print · U.S. GDP forecast replay</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="results.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a href="#main" class="brand"><span aria-hidden="true">▤</span> First Print</a>
+    <span>U.S. REAL GDP <span class="punct">/</span> 2015–2025 REPLAY</span>
+  </header>
+  <main id="main">
+    <section class="intro">
+      <p class="eyebrow">REAL-TIME DATA VINTAGES</p>
+      <h1>What the data said<br>before GDP came out</h1>
+      <p>Four monthly signals improved the GDP-only forecast overall. GDPNow had lower error, and the simpler baseline won in the 2022–2025 cohort.</p>
+    </section>
+    <section class="overview" aria-label="Holdout scorecard">
+      <div class="section-head">
+        <div><p class="eyebrow">HELD-OUT SCORECARD</p><h2>Mean absolute error</h2></div>
+        <label class="control">Evaluation period<select id="cohort"></select></label>
+      </div>
+      <div id="scorecards" class="cards" aria-live="polite"></div>
+      <p class="foot" id="cohort-note"></p>
+    </section>
+    <div class="grid">
+      <section class="panel plot-panel" aria-labelledby="plot-title">
+        <p class="eyebrow">OUT-OF-SAMPLE QUARTERS</p>
+        <h2 id="plot-title">Forecast vs. first release</h2>
+        <p class="units">Annualized quarterly growth (%)</p>
+        <canvas id="plot" role="img" aria-label="Chart of first-release GDP, GDP-only forecasts, and bridge forecasts. Select a quarter for its exact values."></canvas>
+        <div class="legend" aria-label="Chart legend">
+          <span><i class="actual"></i> First release</span>
+          <span><i class="bridge"></i> Bridge model</span>
+          <span><i class="baseline"></i> GDP-only AR(1)</span>
+        </div>
+      </section>
+      <section class="panel detail" aria-labelledby="detail-title">
+        <p class="eyebrow">FORECAST RECORD</p>
+        <h2 id="detail-title">Inspect a quarter</h2>
+        <label class="control">Quarter<select id="quarter"></select></label>
+        <dl id="detail" aria-live="polite"></dl>
+        <p class="foot">¹ Real consumption / industrial production / payrolls / housing starts.</p>
+      </section>
+    </div>
+    <section class="panel methods">
+      <p class="eyebrow">EVALUATION DESIGN</p>
+      <h2>How the replay works</h2>
+      <div class="method-columns">
+        <p><strong>Use archived snapshots.</strong> Each row uses that quarter’s final calendar month vintage. Monthly series are compared over the same observed month positions in adjacent quarters.</p>
+        <p><strong>Walk forward.</strong> Choose ridge strength in 2008–2014. For each later quarter, fit on earlier releases in an expanding window and score against the first GDP print.</p>
+        <p><strong>Audit revisions.</strong> Rerun with August 2026 values in the same observation slots. The result measures how revisions change the backtest score.</p>
+      </div>
+    </section>
+    <footer>Sources <a href="https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/real-time-data-set-for-macroeconomists">Philadelphia Fed real-time archive</a> · <a href="https://www.atlantafed.org/cqer/research/gdpnow">Atlanta Fed GDPNow</a></footer>
+  </main>
+</body>
+</html>
