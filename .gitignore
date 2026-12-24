@@ -1,0 +1,11 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+data/
+*.csv
+*.zip
+turbofan-forecast-audit/web/data.js
+order-book-fill-audit/web/results.js

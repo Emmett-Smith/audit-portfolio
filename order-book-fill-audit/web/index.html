@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order-book fill audit</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="results.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="source"><span aria-hidden="true"></span>NASDAQ LEVEL 1 <b> / </b> GOOG <b> / </b> JUN 21, 2012</p>
+      <h1>Order-book<br>fill audit<span>.</span></h1>
+      <p class="lede">Replay the same passive orders through three fill models. See how assumptions about queue priority change the result.</p>
+    </header>
+    <section aria-labelledby="comparison">
+      <div class="section-title">
+        <h2 id="comparison">Historical replay</h2>
+        <button class="secondary" id="download" type="button">Export summary CSV</button>
+      </div>
+      <div class="panel">
+        <div class="filters">
+          <label>Order side
+            <select id="side"><option value="bid">Bid / buy</option><option value="ask">Ask / sell</option></select>
+          </label>
+          <label>Order size
+            <select id="size"><option value="10">10 shares</option><option value="50" selected>50 shares</option><option value="100">100 shares</option></select>
+          </label>
+          <label>Time limit
+            <select id="seconds"><option value="1">1 second</option><option value="5" selected>5 seconds</option><option value="30">30 seconds</option></select>
+          </label>
+          <label>Metric
+            <select id="metric"><option value="full">Full fill rate</option><option value="any">Any fill rate</option><option value="shares">Share fill rate</option></select>
+          </label>
+        </div>
+        <div id="summary" class="summary" aria-live="polite"></div>
+        <p id="chart-scale" class="chart-scale"></p>
+        <div id="chart" class="chart"></div>
+        <p id="coverage" class="coverage"></p>
+      </div>
+    </section>
+    <section aria-labelledby="example">
+      <div class="section-title"><h2 id="example">Step through a queue</h2></div>
+      <div class="panel simulator">
+        <p class="description">In this synthetic example, a 50-share bid joins behind 120 displayed shares.</p>
+        <div class="step-bar">
+          <button type="button" id="back" class="secondary">Previous</button>
+          <span id="step-count" class="step-count"></span>
+          <button type="button" id="next">Next event</button>
+        </div>
+        <div id="step-result" aria-live="polite">
+          <h3 id="event-title"></h3>
+          <p id="event-detail" class="description"></p>
+          <div id="step-models" class="step-models"></div>
+        </div>
+        <input id="step" type="range" min="0" value="0" aria-label="Synthetic queue event">
+      </div>
+    </section>
+    <section class="method" aria-labelledby="method-title">
+      <h2 id="method-title">Replay rules</h2>
+      <p>Each hypothetical order joins the best quote after all messages at its entry time. Entries are spaced 10 seconds apart. The replay stops at the time limit, when the best quote moves, or when the quote becomes unavailable.</p>
+      <p>Orders run independently on a fixed historical tape. The sample covers one ticker on one venue for one day. It excludes hidden executions from fill credit and does not model entry latency or market impact.</p>
+      <a href="https://php.lobsterdata.com/info/DataSamples.php">LOBSTER sample data</a>
+    </section>
+    <noscript>This demo needs JavaScript to show the bundled results.</noscript>
+  </main>
+</body>
+</html>

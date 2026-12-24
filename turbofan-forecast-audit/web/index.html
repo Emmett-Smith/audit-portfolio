@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turbofan forecast audit</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="identity"><span class="mark" aria-hidden="true"></span> Turbofan forecast audit</div>
+    <a href="https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data">NASA C-MAPSS FD001 <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main>
+  <section class="intro">
+    <h1>How much life is left?</h1>
+    <p>Stress-test a remaining-life forecast on 100 simulated turbofan engines. Change the sensor condition and see which engines the review rule would flag.</p>
+  </section>
+
+  <section class="setup" aria-label="Simulation controls">
+    <fieldset class="scenarios">
+      <legend>Sensor condition</legend>
+      <div class="choices" id="scenarios"></div>
+    </fieldset>
+    <div class="policy">
+      <label for="rule">Review rule</label>
+      <select id="rule">
+        <option value="low">Lower interval bound</option>
+        <option value="point">Point forecast</option>
+      </select>
+    </div>
+    <div class="threshold">
+      <label for="limit">Review threshold <output id="limit-value" for="limit"></output></label>
+      <input id="limit" type="range" min="5" max="100" value="30" step="1">
+    </div>
+    <p id="condition" class="condition"></p>
+  </section>
+
+  <dl class="stats" aria-label="Results on 100 test engines">
+    <div><dt>Mean absolute error</dt><dd id="mae"></dd><span id="baseline"></span></div>
+    <div><dt>Interval coverage</dt><dd id="coverage"></dd><span>90% calibration target</span></div>
+    <div><dt>Missed engines</dt><dd id="missed"></dd><span id="missed-context"></span></div>
+    <div><dt>Extra reviews</dt><dd id="extra"></dd><span id="extra-context"></span></div>
+  </dl>
+
+  <div class="analysis-grid">
+    <section class="panel fleet">
+      <div class="panel-heading">
+        <div><h2>Forecasts by engine</h2><p>Ordered by actual life remaining at the last observed cycle.</p></div>
+        <button id="export" class="export" type="button">Export CSV</button>
+      </div>
+      <div class="legend" aria-label="Chart legend">
+        <span><i class="interval-key"></i> Prediction interval</span>
+        <span><i class="forecast-key"></i> Forecast</span>
+        <span><i class="actual-key"></i> Actual</span>
+        <span><i class="threshold-key"></i> Review threshold</span>
+      </div>
+      <canvas id="fleet" role="img" aria-label="Forecast, interval and actual remaining life for each of 100 simulated engines. Use the engine selector to inspect values."></canvas>
+      <p class="chart-caption">Select a column to inspect that engine.</p>
+    </section>
+
+    <section class="panel detail" aria-labelledby="engine-heading">
+      <div class="panel-heading">
+        <h2 id="engine-heading"><label for="engine">Engine</label></h2>
+        <select id="engine"></select>
+      </div>
+      <p class="engine-status" id="engine-status"></p>
+      <dl class="engine-stats">
+        <div><dt>Actual life left</dt><dd id="actual"></dd></div>
+        <div><dt>Forecast</dt><dd id="forecast"></dd></div>
+        <div><dt>Interval</dt><dd id="interval"></dd></div>
+      </dl>
+      <h3>Sensor 11</h3>
+      <p id="sensor-context"></p>
+      <canvas id="sensor" role="img" aria-label="Selected engine’s sensor 11 values over the last 30 observed cycles."></canvas>
+    </section>
+  </div>
+
+  <details class="method">
+    <summary>How the benchmark works</summary>
+    <p>The forecast uses a regularized linear model built from engine age and recent sensor readings. We fit it on 75 simulated engines and set one interval radius from errors on 25 different engines with simulated observation cutoffs. The same model and interval radius are then applied to the official 100 test engines. Sensor changes affect the final observation window only.</p>
+    <p>FD001 simulates one operating condition and one degradation mode. Coverage is measured on this benchmark. The maintenance-review rule is an illustration for comparing missed engines and extra reviews.</p>
+  </details>
+</main>
+<noscript>This offline demo needs JavaScript enabled.</noscript>
+</body>
+</html>
