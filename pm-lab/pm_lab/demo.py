@@ -1,5 +1,5 @@
 """Deterministic synthetic release replay that requires no external network."""
-from .store import MARKET_SQL, QUOTE_SQL, epoch
+from .store import MARKET_SQL, QUOTE_SQL, epoch, pack
 
 
 def seed(db):
@@ -28,4 +28,28 @@ def seed(db):
                 (venue,key,stamp+offset,"book",stamp+offset,mid-.015,mid+.015,None,None,stamp+offset)
                 for offset, mid in zip(offsets, values) if stamp+offset < close
             ))
-    return {"synthetic_markets": len(cases), "release_utc": "2026-10-14T12:30:00Z"}
+        seed_ladder(db, stamp)
+    return {"synthetic_markets": len(cases), "synthetic_ladder_strikes": 7,
+            "release_utc": "2026-10-14T12:30:00Z"}
+
+
+def seed_ladder(db, stamp):
+    snapshots = [
+        (.96, .85, .70, .58, .37, .24, .11),
+        (.96, .88, .66, .75, .39, .19, .07),
+        (.97, .89, .77, .65, .44, .21, .06),
+        (.98, .90, .61, .73, .41, .19, .07),
+    ]
+    for index, strike in enumerate((2.4, 2.6, 2.8, 3.0, 3.2, 3.4, 3.6)):
+        key = f"DEMO-THRESHOLD-{strike:.1f}"
+        terms = {"strike_type": "greater", "floor_strike": strike,
+                 "rules_primary": f"Synthetic CPI increases by more than {strike:.1f}%."}
+        db.execute(MARKET_SQL, ("kalshi", key, "DEMO-CORE-CPI", "DEMO-THRESHOLDS",
+                                f"Will synthetic core CPI exceed {strike:.1f}%?",
+                                "Economics", "closed", stamp, stamp, None, None,
+                                stamp - 7 * 86400, pack(terms)))
+        for day, curve in zip((4, 3, 2, 1), snapshots):
+            captured = stamp - day * 86400
+            mid = curve[index]
+            db.execute(QUOTE_SQL, ("kalshi", key, captured, "synthetic-ladder", captured,
+                                   mid - .015, mid + .015, None, None, captured))

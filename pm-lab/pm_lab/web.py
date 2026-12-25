@@ -9,7 +9,7 @@ from threading import Lock, Thread
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
-from . import copy_replay, releases, terminal, wallets
+from . import copy_replay, ladders, releases, terminal, wallets
 from .imports import features_asof
 from .store import connect, now, pack
 
@@ -158,7 +158,8 @@ def serve(db_path, report_path, port):
                         return self.send(report_path.read_bytes())
                     return self.response({"error": "Run the study command to generate a report."}, 404)
                 if url.path in {"/api/markets", "/api/market", "/api/live", "/api/depth",
-                                "/api/wallets", "/api/copy", "/api/match-history", "/api/releases"}:
+                                "/api/wallets", "/api/copy", "/api/match-history", "/api/releases",
+                                "/api/ladders", "/api/ladder-score"}:
                     with closing(connect(db_path, readonly=True)) as db:
                         def param(name, default=""):
                             return query.get(name, [default])[0]
@@ -167,6 +168,12 @@ def serve(db_path, report_path, port):
                             if val is not None and not 0 < val <= now():
                                 raise ValueError("Snapshot time must be in the past")
                             return val
+                        if url.path == "/api/ladders":
+                            return self.response(ladders.replay(db, param("event"), time_param(),
+                                                               int(param("ts")) if param("ts") else None,
+                                                               param("source")))
+                        if url.path == "/api/ladder-score":
+                            return self.response(ladders.score(db))
                         if url.path == "/api/releases":
                             feed = releases.release_feed(db, param("venue"), param("id"))
                             if not param("at"):

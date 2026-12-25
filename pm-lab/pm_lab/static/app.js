@@ -5,7 +5,7 @@ const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const integer = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const venues = { kalshi: "Kalshi", polymarket: "Polymarket" };
-const tabs = { overview: "Overview", live: "Live terminal", wallets: "Wallet tracker", releases: "Release reaction", calibration: "Calibration", liquidity: "Microstructure",
+const tabs = { overview: "Overview", live: "Live terminal", wallets: "Wallet tracker", releases: "Release reaction", ladders: "Threshold curves", calibration: "Calibration", liquidity: "Microstructure",
   replay: "Paper replay", markets: "Market explorer" };
 let report;
 let chartObserver;
@@ -478,9 +478,10 @@ async function route() {
     content.replaceChildren(...explorer());
     return;
   }
-  if (key === "live" || key === "wallets" || key === "releases") {
+  if (["live", "wallets", "releases", "ladders"].includes(key)) {
     if (key === "releases") document.querySelector("#snapshot").textContent = "PUBLICATION TIME / UTC";
-    const view = {live: liveTerminal, wallets: walletTracker, releases: releaseTape}[key]();
+    if (key === "ladders") document.querySelector("#snapshot").textContent = "MATCHED SNAPSHOTS / UTC";
+    const view = {live: liveTerminal, wallets: walletTracker, releases: releaseTape, ladders: thresholdCurves}[key]();
     disposeView = view.stop;
     content.replaceChildren(...view.nodes);
     return;
@@ -903,4 +904,157 @@ function walletTracker() {
       "Leaderboard snapshots, public holdings, and costed copy results on later trades.", status),
     el("div", "controls", cohortLabel, markLabel), metricsArea,
     el("div", "layout", overviewArea, el("div", "stack", detailArea))] };
+}
+
+function thresholdCurves() {
+  const state = badge("Loading thresholds", true);
+  const [eventLabel, eventInput] = select("Contract event", []);
+  const [snapshotLabel, snapshotInput] = select("Synchronized snapshot", []);
+  const slider = el("input", "ladder-slider");
+  slider.type = "range";
+  slider.min = 0;
+  slider.value = 0;
+  slider.setAttribute("aria-label", "Scrub snapshots, oldest to newest");
+  const results = el("div", "ladder-results");
+  const scoreResult = el("div");
+  const scoreButton = el("button", "", "Score historical forecasts");
+  scoreButton.type = "button";
+  let active = true;
+  let request = 0;
+  let snapshots = [];
+  const sourceNames = {"synthetic-ladder": "Synthetic demo", "kpm-snapshot-4h": "Recorded archive", book: "Book capture"};
+  const sourceName = value => sourceNames[value] || value;
+
+  function render(result) {
+    const curve = result.snapshot;
+    const previousChart = results.querySelector("canvas");
+    if (previousChart && chartObserver) chartObserver.unobserve(previousChart);
+    if (!curve) {
+      results.replaceChildren(note("At least three eligible strikes need a quote from the same source and timestamp."));
+      return;
+    }
+    state.textContent = sourceName(curve.source);
+    const strikes = curve.points.map(point => point.strike);
+    const coords = field => curve.points.map(point => [point.strike, point[field]]);
+    const graphic = plot("Yes probability by strike with bid, midpoint, ask and monotone fit", [
+      {coordinates: coords("bid"), color: "#74858f", dashed: true},
+      {coordinates: coords("ask"), color: "#74858f", dashed: true},
+      {coordinates: coords("mid"), color: "#f0b566", dots: true},
+      {coordinates: coords("fit"), color: "#6de1b7", dots: true},
+    ], {min: strikes[0], max: strikes.at(-1), xLabel: x => `${fmt(x)}%`});
+    const names = curve.bands.map((_, i) => {
+      if (i === 0) return `≤ ${fmt(strikes[0])}%`;
+      if (i === strikes.length) return `> ${fmt(strikes.at(-1))}%`;
+      return `(${fmt(strikes[i - 1])}%, ${fmt(strikes[i])}%]`;
+    });
+    const bands = el("div", "ladder-bands", curve.bands.map((mass, index) => {
+      const bar = el("progress", "", pct(mass));
+      bar.max = 1;
+      bar.value = mass;
+      bar.setAttribute("aria-label", names[index]);
+      return el("div", "ladder-band", el("span", "", names[index]), bar, el("strong", "", pct(mass)));
+    }));
+    results.replaceChildren(
+      el("div", "metrics",
+        metric("Strike coverage", `${count(curve.points.length)} / ${count(result.listed)}`, "Quoted / listed in this rule family"),
+        metric("Midpoint inversions", count(curve.inversions), "Adjacent thresholds with rising odds"),
+        metric("Largest bid / ask conflict", cents(curve.box_conflict), "Higher-strike bid above a lower-strike ask"),
+        metric("Market close (UTC)", date(result.close), timeOnly(result.close))),
+      el("div", "ladder-grid",
+        panel("Exceedance curve", "Amber midpoint · green monotone fit · dashed bid and ask", graphic),
+        panel("Implied outcome ranges", "Probability mass from the fitted curve, including both tails.", bands)),
+      panel("Underlying quotes", `Available at ${instant(curve.at)}`,
+        table(["Strike", "Bid", "Ask", "Midpoint", "Monotone fit"],
+          curve.points.map(point => [`> ${fmt(point.strike)}%`, pct(point.bid), pct(point.ask), pct(point.mid), pct(point.fit)]))),
+    );
+  }
+
+  async function load(selected = "") {
+    const id = ++request;
+    const key = new URLSearchParams({event: eventInput.value});
+    if (selected) {
+      const row = snapshots[Number(selected)];
+      if (row) Object.entries({at: row.at, ts: row.ts, source: row.source}).forEach(([name, value]) => key.set(name, value));
+    }
+    try {
+      const result = await get("/api/ladders?" + key);
+      if (!active || id !== request) return;
+      if (!selected) {
+        snapshots = result.history;
+        snapshotInput.replaceChildren(...snapshots.map((row, index) => {
+          const option = el("option", "", `${instant(row.at)} · ${sourceName(row.source)} · ${row.count} strikes`);
+          option.value = index;
+          return option;
+        }));
+        slider.max = Math.max(0, snapshots.length - 1);
+        slider.value = slider.max;
+      }
+      snapshotInput.disabled = snapshots.length === 0;
+      slider.disabled = snapshots.length < 2;
+      render(result);
+    } catch (error) {
+      if (active && id === request) results.replaceChildren(note(error.message));
+    }
+  }
+
+  eventInput.addEventListener("change", () => load());
+  snapshotInput.addEventListener("change", () => {
+    slider.value = Number(slider.max) - Number(snapshotInput.value);
+    load(snapshotInput.value);
+  });
+  slider.addEventListener("input", () => {
+    snapshotInput.value = String(Number(slider.max) - Number(slider.value));
+    load(snapshotInput.value);
+  });
+  snapshotInput.disabled = true;
+  slider.disabled = true;
+  scoreButton.addEventListener("click", async () => {
+    scoreButton.disabled = true;
+    scoreResult.replaceChildren(el("p", "table-note", "Scoring eligible events…"));
+    try {
+      const scored = await get("/api/ladder-score");
+      if (!active) return;
+      scoreResult.replaceChildren(...[
+        scored.scored ? note("The fit is a squared-error projection. Its Brier score can only improve or tie when outcomes follow the same threshold ordering.") : null,
+        scored.scored ? el("div", "metrics",
+          metric("Scored events", count(scored.scored), "One synchronized snapshot per event"),
+          metric("Midpoint Brier", fixed(scored.mid, 6), "Equal weight per event"),
+          metric("Fitted Brier", fixed(scored.fit, 6), "Lower is better")) :
+          note("The offline demo has no real settlements to score."),
+        table(["Event", "Decision (UTC)", "Strikes", "Inversions", "Mid Brier", "Fit Brier", "Result"],
+          scored.events.map(row => [row.event, instant(row.at), count(row.strikes), count(row.inversions),
+            fixed(row.mid, 6), fixed(row.fit, 6), row.status]))].filter(Boolean));
+    } catch (error) {
+      if (active) scoreResult.replaceChildren(note(error.message));
+    } finally {
+      if (active) scoreButton.disabled = false;
+    }
+  });
+
+  get("/api/ladders").then(data => {
+    if (!active) return;
+    if (!data.events.length) {
+      state.textContent = "No available events";
+      eventInput.disabled = true;
+      results.replaceChildren(note("Seed the offline demo or import an eligible Kalshi CPI or GDP event."));
+      return;
+    }
+    eventInput.replaceChildren(...data.events.map(row => {
+      const option = el("option", "", `${row.label} · ${row.event}`);
+      option.value = row.event;
+      return option;
+    }));
+    load();
+  }).catch(error => {
+    if (active) results.replaceChildren(note(error.message));
+  });
+
+  return {stop: () => {active = false;}, nodes: [
+    heading("Kalshi · macro markets", "Threshold curves", "Replay how odds change across strikes and turn them into a coherent distribution.", state),
+    panel("Replay", "Quotes share a source and exact timestamps. Use the slider to replay available snapshots.",
+      el("div", "controls", eventLabel, snapshotLabel, slider)),
+    results,
+    panel("Forecast check", "Compares matched probabilities against final payouts using the latest eligible snapshot 24–48 hours before close.",
+      scoreButton, scoreResult),
+  ]};
 }

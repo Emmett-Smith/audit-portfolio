@@ -28,6 +28,16 @@ python -m pm_lab bind kalshi CONTRACT_ID BLS 'Headline CPI YoY (%)'
 
 Quote movements are descriptive. A forecast requires a separate holdout with published features and a price baseline.
 
+## From threshold odds to an outcome distribution
+
+Open [Threshold curves](http://127.0.0.1:8776/#ladders) with the demo server running, then drag the timeline. The synthetic core-CPI example shows what happens when the odds of exceeding 3.0% sit above the odds of exceeding 2.8%. The chart shows the bid, ask, midpoint, and fitted exceedance curve. The right panel shows the implied probability of each interval, with both tails left open.
+
+![Threshold replay in the browser using seven simulated CPI contracts](screenshots/threshold-curves.png)
+
+The implementation uses pool-adjacent-violators isotonic regression. It merges out-of-order adjacent blocks until the equal-weight least-squares fit is nonincreasing. Consecutive differences give the probability of each intermediate range. Exact quote and availability timestamps, a single feed, identical normalized settlement wording, and a shared close time are required. Rule matching is limited to the supported macro families and uses the stored terms retrospectively. A harder strike's bid above an easier strike's ask is shown separately as a quote conflict. Displayed quotes alone do not establish executable size, costs or simultaneous fills.
+
+**Historical scoring.** The optional scorecard uses the latest synchronized snapshot 24–48 hours before the recorded close and weights events equally. A squared-error projection necessarily ties or improves Brier when settled threshold outcomes are monotone. The scorecard measures how much the projection changes the historical quotes. To score a local archive, import your own authorized data. The offline release uses synthetic inputs.
+
 ## Run locally
 
 Python 3.12 is recommended. The collectors, SQLite storage, outside CSV joins and dashboard use the standard library. NumPy powers the research and archive imports. Pandas and PyArrow read Strategy Lab’s parquet cache.
