@@ -10,6 +10,7 @@ AI-assisted research demos that test engineering and forecasting assumptions. Ea
 | [First Print GDP forecast replay](gdp-first-print/) | What do archived monthly indicators add to a forecast of the first GDP release? | Across 41 scored quarters, the bridge averaged 1.96 percentage points of absolute error versus 4.02 for GDP history alone and 1.03 for GDPNow. |
 | [Bearing alarm audit](bearing-alarm-audit/) | Can vibration from neighboring bearings improve 24-hour warnings? | All three rules missed the held-out damaged bearing. The combined rule raised two final-day alerts on other bearings versus six for RMS. |
 | [Battery duty-cycle audit](battery-duty-cycle/) | Does capacity forecasting transfer to variable charging? | Corrected holdout MAE was 80.4 mAh for ridge and 58.6 mAh for throughput across four cells. |
+| [Oslo bike stockout replay](bike-stockout-replay/) | Which bike-share stations will be empty in 30 minutes? | On 80,283 September station-hours, adding nearby stations and weather raised top-eight precision from 23.8% to 25.6%. |
 
 The input files are downloaded locally from their original publishers. The browser result files are reproducible locally. Screenshots show benchmark summaries and a synthetic queue example.
 
@@ -21,6 +22,7 @@ The input files are downloaded locally from their original publishers. The brows
 - First Print uses Python 3.11+ with pinned NumPy and openpyxl.
 - Bearing alarm uses Python 3.10+ and the standard library.
 - Battery duty-cycle uses Python 3.13 with pinned NumPy and SciPy.
+- Oslo stockout uses Python 3.13 with pinned NumPy, PyArrow, and scikit-learn.
 - Each project includes run steps, tests, and a browser demo. The tests passed on Python 3.12 on macOS.
 
 These are assumption audits for learning and discussion. The turbofan result applies to one simulator benchmark. The order-book result applies to hypothetical orders on one historical tape.

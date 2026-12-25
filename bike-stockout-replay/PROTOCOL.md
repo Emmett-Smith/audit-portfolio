@@ -1,0 +1,13 @@
+# Frozen stockout replay
+
+**Forecast.** At the top of each local hour from 06:00 to 22:00, rank Oslo stations that have at least one rentable bike. The binary outcome is zero bikes at +30 minutes at a station still marked rentable. This is a forecast of observed inventory. Empty excursions between clock ticks and unmet demand are outside the target.
+
+**Input timing.** Resample archived events as of each cutoff and refuse to carry inventory forward more than 90 minutes. An event's archive timestamp is the information time, even if the underlying operator timestamp is earlier. Use outcomes with the same freshness rule. Treat non-renting or missing states as unscorable instead of treating them as empty. Include stations with a valid coordinate record by the end of July. Use each station's first archive coordinates to fix its four nearest peers. Use METAR reports observed at least 20 minutes before issue, with maximum age 110 minutes. Weather is a regional proxy from Gardermoen and the replay assumes a 20-minute publication lag rather than an archived delivery timestamp.
+
+**Features.** Compare three gradient-boosted classifiers with identical values for depth, iteration count and regularization. Inventory uses current bikes and docks. Station trend adds five- and 30-minute stock changes when both ends pass freshness, state age, and hour-of-day and weekend indicators. Full adds fraction of available bikes and recent changes at the four nearest peer stations, plus temperature, wind, visibility, and a precipitation indicator from the latest eligible METAR. Future inventory and outcomes enter scoring only.
+
+**Split.** Train each policy with May–July 2025, use August to choose the stronger of the two baselines by Brier loss, then refit all policies on May–August and score September once. No tuning grid. The same issue/outcome rows enter every comparison. Preprocessing and model iteration settings are fixed before September scoring.
+
+**Metrics.** Report Brier, log loss, average precision, and pooled precision and recall at a capacity of eight inspection nominations per hour. Rank by predicted probability, breaking ties by station ID. Report paired September day-bootstrap intervals for the Brier and precision differences. The scored nominations use retrospective common outcome coverage. The evaluation is a ranking test, with no assumption that a truck can reach eight stations in an hour or that intervention would have prevented all later stockouts.
+
+**Win rule.** The full model wins only if both Brier loss and top-eight precision improve against the locked baseline and both paired day intervals exclude zero in the desired directions. The test covers one month and one city.

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Oslo Bike Stockout Replay</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="results.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="overline">Oslo City Bike · September 2025</p>
+      <h1>Which docks run out?</h1>
+      <p class="lede">A 30-minute stockout forecast with eight inspection nominations per hour.</p>
+      <div class="summary" aria-label="September result">
+        <div><span>Preset test</span><strong id="decision"></strong></div>
+        <div><span>Locked baseline precision</span><strong id="baseline"></strong></div>
+        <div><span>Full model precision</span><strong id="full"></strong></div>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="grid">
+      <section class="panel primary" aria-labelledby="chart-title">
+        <div class="panel-head">
+          <div><h2 id="chart-title">Daily watchlist precision</h2><p>Share of nominees that were empty 30 minutes later.</p></div>
+          <label>Date<select id="day"></select></label>
+        </div>
+        <ul class="legend"><li><i class="baseline"></i><span id="baseline-label"></span></li><li><i class="full"></i>Full model</li></ul>
+        <canvas id="chart" role="img" aria-label="Daily watchlist precision in September"></canvas>
+        <p class="readout" id="selection" aria-live="polite"></p>
+      </section>
+      <section class="panel scores" aria-labelledby="score-title">
+        <h2 id="score-title">Holdout comparison</h2>
+        <p id="sample"></p>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Inputs</th><th scope="col">Brier ↓</th><th scope="col">Precision ↑</th><th scope="col">Recall ↑</th></tr></thead>
+          <tbody id="metrics"></tbody>
+        </table></div>
+        <p class="contrast" id="interval"></p>
+        <p id="coverage"></p>
+      </section>
+    </div>
+    <section class="notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">What the replay measures</h2>
+      <p>Models were trained on station activity through August. Each September prediction used an inventory snapshot available at issue time. The full model also used surrounding stations and an earlier airport weather report. Only stations with a fresh status at the target time were scored.</p>
+      <p>Observed empty stations measure availability. The analysis gives no estimate of lost trips or the effect of moving bikes.</p>
+      <p>Bike-share data by CityBikes contributors and available under ODbL v1.0. Original inventory is provided by Oslo City Bike under NLOD 2.0.</p>
+      <a href="https://data.citybik.es/">CityBikes archive</a>
+      <a href="https://oslobysykkel.no/en/open-data/realtime">Oslo open data</a>
+      <a href="https://mesonet.agron.iastate.edu/request/download.phtml">IEM weather archive</a>
+    </section>
+  </main>
+</body>
+</html>
