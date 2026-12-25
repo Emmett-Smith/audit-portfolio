@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Civil Flight Gap Audit</title>
+  <link rel="stylesheet" href="style.css" />
+  <script defer src="results.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Civil flight replay · London to Zurich</p>
+      <h1>When position<br>reports stop.</h1>
+      <p class="lede">Thirty seconds without a report. How far off will an aircraft position estimate be?</p>
+    </header>
+    <section class="summary" aria-label="Held-out primary result">
+      <div><span>Primary replay</span><strong id="win"></strong></div>
+      <div><span>Locked baseline · 30 sec</span><strong id="base"></strong></div>
+      <div><span>Interacting filter · 30 sec</span><strong id="imm"></strong></div>
+    </section>
+    <div class="workspace">
+      <section class="panel replay" aria-labelledby="title-replay">
+        <h2 id="title-replay">One held-out forecast</h2>
+        <div class="selectors">
+          <label>Measurement noise<select id="scenario"><option value="primary">35 m per axis</option><option value="low">8 m per axis</option></select></label>
+          <label>Flight<select id="flight"></select></label>
+          <label>Issue position<select id="issue"><option value="0">First</option><option value="1">Second</option><option value="2">Third</option></select></label>
+          <label>Gap<select id="horizon"></select></label>
+        </div>
+        <ul class="legend"><li><i class="reference"></i>Archived path</li><li><i class="measurements"></i>Noisy reports</li><li><i class="rolling"></i>Rolling velocity</li><li><i class="kalman"></i>Linear Kalman</li><li><i class="imm"></i>Interacting filter</li></ul>
+        <canvas id="route" role="img" aria-label="Local flight path and projected endpoints"></canvas>
+        <p id="inspect" class="inspect" aria-live="polite"></p>
+      </section>
+      <section class="panel results" aria-labelledby="title-results">
+        <h2 id="title-results">Held-out position error</h2>
+        <p id="cohort"></p>
+        <div class="scroll"><table><thead><tr><th scope="col">Policy</th><th scope="col">15 sec</th><th scope="col">30 sec</th><th scope="col">60 sec</th></tr></thead><tbody id="scores"></tbody></table></div>
+        <p class="note" id="comparison"></p>
+        <p class="note" id="coverage"></p>
+        <p class="limitation">The held-out flights reuse a cleaned and interpolated archive as their reference. Noise and observation gaps are simulated.</p>
+      </section>
+    </div>
+    <footer>
+      <a href="https://zenodo.org/records/18916312">LHR–ZRH track archive</a>
+      <span>Position only. Distances are in a flight-local horizontal plane.</span>
+    </footer>
+  </main>
+</body>
+</html>
