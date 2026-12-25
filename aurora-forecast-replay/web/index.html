@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Aurora Forecast Replay</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="results.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Space weather · 2025 holdout</p>
+      <h1>Aurora forecast replay</h1>
+      <p>Can earlier solar wind readings improve a three-hour geomagnetic storm forecast?</p>
+    </header>
+    <div class="workspace">
+      <section class="panel replay" aria-labelledby="record-title">
+        <div class="panel-head"><div><h2 id="record-title">Geomagnetic replay</h2><p>Select a UTC day and three-hour window.</p></div>
+          <label>UTC date<input type="date" id="day"></label><label>Window<select id="slot"></select></label>
+        </div>
+        <div class="visual">
+          <canvas id="earth" role="img" aria-label="Schematic Earth with planetary storm level"></canvas>
+          <div class="record">
+            <span>Definitive Kp</span><strong id="kp"></strong>
+            <span>Solar-wind model</span><strong id="risk"></strong>
+            <p id="observations"></p>
+          </div>
+        </div>
+        <canvas id="bars" role="img" aria-label="Three-hour storm forecasts over the selected day"></canvas>
+        <p id="readout" class="readout" aria-live="polite"></p>
+      </section>
+      <section class="panel results" aria-labelledby="results-title">
+        <div class="panel-head"><div><h2 id="results-title">Held-out forecast scores</h2><p id="cohort"></p></div></div>
+        <p id="verdict" class="verdict"></p>
+        <div class="scroll"><table><thead><tr><th scope="col">Features</th><th scope="col">Brier ↓</th><th scope="col">Avg. precision ↑</th></tr></thead><tbody id="scores"></tbody></table></div>
+        <p id="interval" class="interval"></p>
+        <div class="notes">
+          <h3>Comparison with issued NOAA forecasts</h3>
+          <p id="noaa"></p>
+          <p>Kp is global geomagnetic activity. The Earth display is schematic. Local aurora visibility also depends on location, darkness and clouds.</p>
+          <a href="https://kp.gfz.de/en/data">GFZ indices</a><a href="https://omniweb.gsfc.nasa.gov/">NASA OMNI</a><a href="https://www.spaceweather.gov/products/3-day-geomagnetic-forecast">NOAA forecasts</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

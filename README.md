@@ -16,6 +16,7 @@ AI-assisted research demos that test engineering and forecasting assumptions. Ea
 | [Orbital close approach audit](orbital-risk-replay/) | Can early conjunction reports predict the final ESA risk assessment? | On 2,070 holdout encounters, extra features found 72 high-risk cases in the top 100 versus 69 for the baseline, with higher Brier loss. |
 | [South Rim fire replay](colorado-fire-replay/) | Does terrain, fuel, and wind improve next-day mapped growth forecasting? | The fuller model found 120 newly mapped cells versus 128 for the distance baseline across nine held-out South Rim days. |
 | [Cart–pole control audit](cartpole-control-audit/) | Which balance controller survives simulated mass and latency shifts? | LQR succeeded in 168 of 240 paired starts versus 114 for PID. Both had 44/80 rail contacts in the delay cohort. |
+| [Aurora forecast replay](aurora-forecast-replay/) | Does delayed solar wind improve three-hour Kp storm forecasts? | On the corrected full-2025 holdout, solar wind reduced Brier from 0.04194 to 0.03788 on 2,920 windows. |
 
 The input files are downloaded locally from their original publishers. The browser result files are reproducible locally. Screenshots show benchmark summaries and a synthetic queue example.
 
