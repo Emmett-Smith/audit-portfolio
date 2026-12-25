@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PM Lab · Prediction Market Research</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>PM LAB<small>Prediction market research</small></span></a>
+    <nav aria-label="Research views">
+      <a href="#overview" data-tab="overview">Overview</a>
+      <a href="#live" data-tab="live">Live terminal</a>
+      <a href="#wallets" data-tab="wallets">Wallet tracker</a>
+      <a href="#releases" data-tab="releases">Release reaction</a>
+      <a href="#calibration" data-tab="calibration">Calibration</a>
+      <a href="#liquidity" data-tab="liquidity">Microstructure</a>
+      <a href="#replay" data-tab="replay">Paper replay</a>
+      <a href="#markets" data-tab="markets">Market explorer</a>
+    </nav>
+    <div class="side-status"><span class="indicator"></span> Local data <strong>Paper only</strong></div>
+  </aside>
+  <main>
+    <div class="topline"><span id="breadcrumb">RESEARCH / OVERVIEW</span><span id="snapshot">LOADING REPORT</span></div>
+    <div id="content" aria-live="polite"></div>
+  </main>
+</body>
+</html>

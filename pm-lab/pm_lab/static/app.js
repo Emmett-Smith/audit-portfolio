@@ -1,0 +1,906 @@
+"use strict";
+
+const content = document.querySelector("#content");
+const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const integer = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const venues = { kalshi: "Kalshi", polymarket: "Polymarket" };
+const tabs = { overview: "Overview", live: "Live terminal", wallets: "Wallet tracker", releases: "Release reaction", calibration: "Calibration", liquidity: "Microstructure",
+  replay: "Paper replay", markets: "Market explorer" };
+let report;
+let chartObserver;
+let navigation = 0;
+let disposeView = () => {};
+
+const fmt = value => value == null ? "—" : number.format(value);
+const count = value => value == null ? "—" : integer.format(value);
+const fixed = (value, digits = 4) => value == null ? "—" : value.toFixed(digits);
+const pct = value => value == null ? "—" : `${(value * 100).toFixed(1)}%`;
+const points = value => value == null ? "—" : `${value < 0 ? "−" : value > 0 ? "+" : ""}${(Math.abs(value) * 100).toFixed(1)} pp`;
+const cents = value => value == null ? "—" : `${fmt(value * 100)}¢`;
+const date = value => value == null ? "—" : new Date(value * 1000).toISOString().slice(0, 10);
+const instant = value => value == null ? "—" : new Date(value * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+const venue = value => venues[value] || value;
+
+function el(tag, cls, ...items) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  for (const item of items.flat()) {
+    if (item !== null && item !== undefined) node.append(item instanceof Node ? item : document.createTextNode(String(item)));
+  }
+  return node;
+}
+function note(text, highlight) {
+  return el("div", "callout", el("p", "", highlight ? el("strong", "", highlight + " ") : null, text));
+}
+function badge(text, neutral = false) {
+  return el("span", neutral ? "badge neutral" : "badge", text);
+}
+function heading(label, title, text, status) {
+  return el("header", "hero", el("div", "", el("span", "eyebrow", label), el("h1", "", title),
+    el("p", "", text)), status);
+}
+function metric(title, value, detail) {
+  return el("div", "metric", el("div", "metric-label", title), el("strong", "", value), el("p", "", detail));
+}
+function panel(title, subtitle, ...nodes) {
+  return el("section", "panel", el("header", "panel-heading", el("div", "", el("h2", "", title),
+    subtitle ? el("p", "", subtitle) : null)), ...nodes);
+}
+function table(headers, rows) {
+  if (!rows.length) return el("p", "table-note", "No observations match this view.");
+  const thead = el("thead", "", el("tr", "", headers.map(label => el("th", "", label))));
+  const tbody = el("tbody", "", rows.map(row => el("tr", "", row.map(value => el("td", "", value)))));
+  return el("div", "scroll", el("table", "", thead, tbody));
+}
+function facts(rows) {
+  return el("div", "stat-list", rows.map(([key, value]) => el("div", "", key, el("strong", "", value))));
+}
+function select(label, choices) {
+  const input = el("select", "", choices.map(([value, text]) => {
+    const option = el("option", "", text);
+    option.value = value;
+    return option;
+  }));
+  return [el("label", "", label, input), input];
+}
+async function get(url) {
+  const response = await fetch(url);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "The local data could not be loaded.");
+  return data;
+}
+
+function plot(label, series, options = {}) {
+  const canvas = el("canvas", "chart");
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", label);
+  const draw = () => {
+    const { width, height } = canvas.getBoundingClientRect();
+    if (width < 70) return;
+    const scale = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const g = canvas.getContext("2d");
+    g.scale(scale, scale);
+    const box = { left: 41, right: width - 18, top: 14, bottom: height - 36 };
+    const min = options.min ?? 0;
+    const max = options.max ?? 1;
+    const low = options.low ?? 0;
+    const high = options.high ?? 1;
+    const putX = x => box.left + (x - min) / (max - min) * (box.right - box.left);
+    const putY = y => box.bottom - (y - low) / (high - low) * (box.bottom - box.top);
+    g.font = "10px SFMono-Regular, Consolas, monospace";
+    g.lineWidth = 1;
+    for (let i = 0; i <= 5; i++) {
+      const value = low + (high - low) * i / 5;
+      const y = putY(value);
+      g.strokeStyle = "#303A40";
+      g.beginPath();
+      g.moveTo(box.left, y);
+      g.lineTo(box.right, y);
+      g.stroke();
+      g.fillStyle = "#9DAAAE";
+      g.textAlign = "right";
+      g.fillText(options.yLabel ? options.yLabel(value) : `${i * 20}%`, box.left - 7, y + 3);
+    }
+    for (let i = 0; i <= 4; i++) {
+      const x = min + (max - min) * i / 4;
+      const text = options.xLabel ? options.xLabel(x) : options.showTime ? timeOnly(x).slice(0, 8) : options.time ? date(x).slice(5) : `${i * 25}%`;
+      g.textAlign = "center";
+      g.fillText(text, putX(x), box.bottom + 19);
+    }
+    if (options.referenceX != null) {
+      const x = putX(options.referenceX);
+      g.strokeStyle = "#acb8bf";
+      g.setLineDash([3, 5]);
+      g.beginPath();
+      g.moveTo(x, box.top);
+      g.lineTo(x, box.bottom);
+      g.stroke();
+      g.setLineDash([]);
+    }
+    for (const { coordinates, color, dashed, dots, dotsOnly } of series) {
+      g.strokeStyle = color;
+      g.fillStyle = color;
+      g.lineWidth = dashed ? 1 : 2;
+      g.setLineDash(dashed ? [4, 5] : []);
+      if (!dotsOnly) {
+        g.beginPath();
+        coordinates.forEach(([x, y], i) => i ? g.lineTo(putX(x), putY(y)) : g.moveTo(putX(x), putY(y)));
+        g.stroke();
+      }
+      g.setLineDash([]);
+      if (dots || dotsOnly || coordinates.length === 1) {
+        for (const [x, y, n = 1] of coordinates) {
+          g.beginPath();
+          g.arc(putX(x), putY(y), Math.min(5, 2 + Math.sqrt(n) / 10), 0, 2 * Math.PI);
+          g.fill();
+        }
+      }
+    }
+  };
+  if (!chartObserver) chartObserver = new ResizeObserver(entries => entries.forEach(entry => entry.target.draw()));
+  canvas.draw = draw;
+  chartObserver.observe(canvas);
+  return canvas;
+}
+
+function reliability(curve) {
+  return el("div", "", plot("Reliability chart. Predicted probability on the horizontal axis and observed YES rate on the vertical axis.", [
+    { coordinates: [[0, 0], [1, 1]], color: "#788991", dashed: true },
+    { coordinates: curve.map(bin => [bin.p, bin.y, bin.n]), color: "#A8EE8B", dots: true },
+  ]), el("div", "legend", el("span", "", el("i"), "Observed YES rate"),
+    el("span", "", el("i", "diagonal"), "Perfect calibration")));
+}
+
+function overview(r) {
+  const baseline = r.scores.find(s => s.name === "Market midpoint" && s.venue === "kalshi")
+    || r.scores.find(s => s.name === "Market midpoint");
+  const calibrated = r.scores.find(s => s.venue === baseline?.venue && s.name === "Logistic calibration");
+  const forecastTable = table(["Model", "Markets", "Log loss ↓", "Brier ↓", "Δ log loss"], r.scores.map(s => [
+    el("div", "", s.name, el("small", "", venue(s.venue))), count(s.n), fixed(s.log_loss),
+    fixed(s.brier), el("span", s.log_loss_delta < 0 ? "good" : "", fixed(s.log_loss_delta)),
+  ]));
+  const firstDecision = r.decision_start || r.split;
+  const cutoffLabel = firstDecision === r.split ? `Time split ${r.split.slice(0, 10)} UTC`
+    : `Training ends ${r.split.slice(0, 10)} UTC · test starts ${firstDecision.slice(0, 10)} UTC`;
+  const title = heading("Held-out evaluation", "Market forecast lab",
+    `${cutoffLabel} · event-disjoint train and test cohorts`, badge("Paper only"));
+  const trained = r.coverage.reduce((sum, row) => sum + row.train, 0);
+  const scored = r.coverage.reduce((sum, row) => sum + row.scored, 0);
+  const events = r.scores.filter(row => row.name === "Market midpoint").reduce((sum, row) => sum + row.events, 0);
+  const metrics = el("div", "metrics",
+    metric("Markets in store", count(r.counts.market), `${count(r.counts.quote)} quote and history rows`),
+    metric("Training markets", count(trained), `${count(r.purged)} excluded for event overlap`),
+    metric("Scored markets", count(scored), `${count(events)} scored venue events`),
+    metric("Paper fills", count(r.replay.fills), r.replay.fills ? `${count(r.replay.settled)} settled` : "No qualifying depth-backed fills"));
+  const comparison = calibrated ? note(`Market ${fixed(calibrated.market_log_loss)} → calibration ${fixed(calibrated.log_loss)}. Paired event-clustered range for the difference ${calibrated.log_loss_ci?.map(v => fixed(v)).join(" to ") || "unavailable"}.`, "Log loss") : null;
+  const feed = table(["Venue", "Source", "Rows", "Latest UTC"], r.feeds.map(f => [
+    venue(f.venue), f.source, count(f.rows), date(f.last_ts),
+  ]));
+  return [title, metrics, el("div", "layout",
+    el("div", "stack",
+      panel("Forecast scorecard", "Scores use the same settled markets for each model and its market baseline.",
+        forecastTable, comparison),
+      panel("Feed coverage", "Historical prices, recorded quotes, and book-derived quotes.", feed)),
+    el("div", "stack",
+      panel("Market reliability", baseline ? `${venue(baseline.venue)} market midpoint · ${count(baseline.n)} scored markets` : "Awaiting resolved forecasts.",
+        baseline ? reliability(baseline.curve) : el("p", "", "No reliability curve yet.")),
+      panel("Evaluation coverage", "Settlements are scored when publication is known by the report date.",
+        facts(r.coverage.map(c => [venue(c.venue), `${count(c.scored)} scored / ${count(c.test)} eligible`]))),
+      panel("Outside data", "A release must be available before a forecast can use it.",
+        table(["Source", "Series", "Observations"], (r.outside_sources || []).map(row => [
+          row.source, row.series, count(row.observations),
+        ])))))];
+}
+
+function calibration(r) {
+  const unique = (field, rows) => [...new Set(rows.map(row => row[field]))].sort();
+  const data = r.calibration;
+  const [venueLabel, venueInput] = select("Venue", [["", "All venues"], ...unique("venue", data).map(v => [v, venue(v)])]);
+  const [categoryLabel, categoryInput] = select("Category", [["", "All categories"], ...unique("category", data).map(v => [v, v])]);
+  const [hLabel, hInput] = select("Time to close", [["", "All horizons"], ...["Under 6h", "6–24h", "1–3d", "3–7d", "7d+"].map(v => [v, v])]);
+  const rowsPanel = el("div");
+  const curvePanel = el("div");
+  function render() {
+    const rows = data.filter(r => (!venueInput.value || r.venue === venueInput.value)
+      && (!categoryInput.value || r.category === categoryInput.value)
+      && (!hInput.value || r.horizon === hInput.value));
+    const chart = rows[0];
+    const existing = curvePanel.querySelector("canvas");
+    if (existing) chartObserver.unobserve(existing);
+    rowsPanel.replaceChildren(table(["Stratum", "Markets", "Events", "Midpoint", "YES rate", "Gap", "95% range"],
+      rows.map(r => [el("div", "", r.category, el("small", "", `${venue(r.venue)} · ${r.horizon}`)),
+        count(r.n), count(r.events), pct(r.mean_price), pct(r.observed), points(r.gap),
+        r.gap_ci?.map(points).join(" to ") || "—"])));
+    curvePanel.replaceChildren(chart ? panel("Reliability by probability", `${chart.category} · ${chart.horizon} · ${count(chart.n)} markets`,
+      reliability(chart.curve), table(["Bin", "Markets", "Events", "Forecast", "Observed"],
+        chart.curve.map(bin => [bin.bucket, count(bin.n), count(bin.events), pct(bin.p), pct(bin.y)])))
+      : panel("Reliability by probability", "No markets in this selection."));
+  }
+  [venueInput, categoryInput, hInput].forEach(input => input.addEventListener("change", render));
+  render();
+  return [heading("Probability estimates", "Calibration", "Realized time-to-close strata for settled contracts."),
+    el("div", "layout", panel("Market midpoint vs. outcome", "One observation per market in each horizon bucket.",
+      el("div", "controls", venueLabel, categoryLabel, hLabel), rowsPanel,
+      note("The gap is observed YES frequency minus the midpoint. A range needs at least eight observed events.")), curvePanel)];
+}
+
+function liquidity(r) {
+  return [heading("Quotes and displayed depth", "Microstructure",
+    "Spread, snapshot coverage, and book imbalance for tracked markets."),
+  el("div", "layout",
+    panel("Spread by category", "Two-sided quotes before known close or settlement, including sampled archive data.",
+      table(["Market category", "Quotes", "Markets", "Median", "90th pct", "Median gap"],
+        r.liquidity.map(x => [el("div", "", x.category, el("small", "", venue(x.venue))), count(x.quotes),
+          count(x.markets), cents(x.spread_p50), cents(x.spread_p90),
+          x.gap_p50_minutes == null ? "—" : `${fmt(x.gap_p50_minutes)}m`])),
+      note("The gap measures recording frequency. Long gaps indicate limited visibility between observations.")),
+    panel("Order book depth", "Bid and ask size within five cents of their respective best prices.",
+      table(["Venue and category", "Books", "Depth", "Imbalance", "Paired moves", "Correlation"],
+        r.depth.map(x => [el("div", "", venue(x.venue), el("small", "", x.category)), count(x.books),
+          fmt(x.depth_p50), pct(x.abs_imbalance_p50), count(x.paired_moves), fixed(x.next_mid_correlation, 3)])),
+      note("Correlation requires at least 20 sequential pairs, 30 seconds to one hour apart.")))];
+}
+
+function paper(r) {
+  const p = r.replay;
+  const params = p.parameters;
+  return [heading("Execution model", "Paper replay", "Quote-context predictions replayed through later observed books.",
+    badge("Paper only")),
+  el("div", "metrics", metric("Starting cash", dollars.format(p.start_cash), `Up to ${params.size} contracts per signal`),
+    metric("Depth-backed fills", count(p.fills), `${count(p.settled)} settled`),
+    metric("Net P&L", p.fills ? dollars.format(p.net_pnl) : "—", p.fills ? "After fees and conservative marks" : "No qualifying fills"),
+    metric("Return on deployment", pct(p.return_on_deployed), `${dollars.format(p.deployed)} deployed`)),
+  el("div", "layout",
+    panel("Fill ledger", "One first eligible decision per market. Exposures are paper estimates.",
+      table(["Market", "Side", "Contracts", "Fill", "Fees", "P&L", "State"], p.recent_trades.map(t => [
+        t.market, t.side.toUpperCase(), fmt(t.quantity), cents(t.price), dollars.format(t.fee),
+        t.pnl == null ? "—" : dollars.format(t.pnl), t.status,
+      ])), p.fills ? note(`${count(p.partially_unmarked)} open positions have size without a qualifying liquidation mark.`)
+        : note("The historical quote panel lacks depth at the required fill times. Collect repeated books for a prospective paper sample.")),
+    el("div", "stack", panel("Execution funnel", "Some signals fail before an order could qualify.",
+      facts([["Forecasts considered", count(p.signals)], ...Object.entries(p.skipped).map(([k, v]) => [k, count(v)])])),
+      panel("Replay parameters", "All-in costs include crossing the available spread and the captured fee schedule.",
+        facts([["Edge buffer", pct(params.edge)], ["Minimum delay", `${params.latency_seconds}s`],
+          ["Book window after delay", `${params.window_seconds}s`], ["Free cash", dollars.format(p.cash)]]))))];
+}
+
+function marketDetail(data) {
+  const m = data.market;
+  const settlement = data.settlement;
+  const sourceData = data.series;
+  const preferred = Object.keys(sourceData).sort((a, b) => sourceData[b].length - sourceData[a].length);
+  const [feedLabel, feedInput] = select("Price feed", preferred.map(k => [k, k]));
+  const price = el("div");
+  function draw() {
+    const existing = price.querySelector("canvas");
+    if (existing) chartObserver.unobserve(existing);
+    const pts = (sourceData[feedInput.value] || []).map(q => [
+      q.ts, q.bid != null && q.ask != null && q.bid < q.ask ? (q.bid + q.ask) / 2 : q.last,
+    ]).filter(row => row[1] != null);
+    if (!pts.length) {
+      price.replaceChildren(el("p", "", "No recorded price marks."));
+      return;
+    }
+    const min = pts[0][0], max = pts.at(-1)[0];
+    price.replaceChildren(plot("YES probability through time", [
+      { coordinates: pts, color: "#A8EE8B", dots: pts.length < 20 },
+    ], { min: min === max ? min - 86400 : min, max: min === max ? max + 86400 : max, time: true }),
+    el("p", "", `${count(pts.length)} marks · latest ${pct(pts.at(-1)[1])} at ${instant(pts.at(-1)[0])}`));
+  }
+  feedInput.addEventListener("change", draw);
+  draw();
+  const depths = data.books.map(b => {
+    const asks = JSON.parse(b.asks);
+    const bids = JSON.parse(b.bids);
+    return el("div", "", el("h3", "", `${b.side.toUpperCase()} · ${instant(b.ts)}`),
+      table(["Bid", "Size", "Ask", "Size"], Array.from({ length: Math.min(5, Math.max(bids.length, asks.length)) }, (_, i) =>
+        [cents(bids[i]?.[0]), fmt(bids[i]?.[1]), cents(asks[i]?.[0]), fmt(asks[i]?.[1])])));
+  });
+  const features = Object.entries(data.features);
+  return el("div", "stack",
+    panel(m.title, `${venue(m.venue)} · ${m.market_id}`, facts([
+      ["Category", m.category || "Unclassified"],
+      ["Settlement payout", settlement ? pct(settlement.payout) : "Unconfirmed"],
+      ["Outcome available", settlement ? instant(settlement.available_ts) : "—"],
+    ]), preferred.length ? el("div", "controls", feedLabel) : null, price),
+    panel("Latest order books", "Displayed top five levels per outcome.", depths.length
+      ? el("div", "depth-rows", depths) : el("p", "", "No depth snapshots for this market.")),
+    panel("Outside observations", `As of ${instant(data.feature_asof)}.`,
+      features.length ? table(["Series", "Value", "Valid date", "Available date"], features.map(([name, row]) =>
+        [name, fmt(row.value), date(row.valid_ts), date(row.available_ts)]))
+      : el("p", "", "No linked observations were available at that time.")));
+}
+
+function explorer() {
+  const [venueLabel, venueInput] = select("Venue", [["", "All venues"], ["kalshi", "Kalshi"], ["polymarket", "Polymarket"]]);
+  const search = el("input");
+  search.type = "search";
+  search.placeholder = "Question, ticker, or market ID";
+  const list = el("div");
+  const detail = el("div", "", panel("Market detail", "Select a market to inspect its history and depth."));
+  let listId = 0, detailId = 0, timer;
+
+  async function open(m) {
+    const id = ++detailId;
+    detail.replaceChildren(panel("Market detail", "Loading market data…"));
+    try {
+      const query = new URLSearchParams({ venue: m.venue, id: m.market_id });
+      const data = await get("/api/market?" + query);
+      if (id === detailId) detail.replaceChildren(marketDetail(data));
+    } catch (error) {
+      if (id === detailId) detail.replaceChildren(panel("Market detail", error.message));
+    }
+  }
+  async function searchNow() {
+    const id = ++listId;
+    try {
+      const query = new URLSearchParams({ q: search.value.trim(), venue: venueInput.value });
+      const rows = await get("/api/markets?" + query);
+      if (id !== listId) return;
+      const marketRows = rows.map(m => {
+        const button = el("button", "market-link", m.title);
+        button.addEventListener("click", () => open(m));
+        return [el("div", "", button, el("small", "", m.market_id)), venue(m.venue), m.payout == null ? "—" : pct(m.payout)];
+      });
+      list.replaceChildren(table(["Market", "Venue", "Payout"], marketRows));
+    } catch (error) {
+      if (id === listId) list.replaceChildren(el("p", "", error.message));
+    }
+  }
+  search.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(searchNow, 180);
+  });
+  venueInput.addEventListener("change", searchNow);
+  searchNow();
+  return [heading("Recorded market data", "Market explorer", "Inspect contracts, prices, displayed depth, and settlement timestamps."),
+    el("div", "layout", panel("Search markets", "Up to 70 matching contracts.", el("div", "controls",
+      el("label", "", "Search", search), venueLabel), list), detail)];
+}
+
+function releaseTape() {
+  const [label, windowInput] = select("Window on each side", [
+    [15, "15 minutes"], [60, "1 hour"], [240, "4 hours"], [720, "12 hours"],
+  ]);
+  windowInput.value = "60";
+  const feedPanel = el("div", "release-list");
+  const detail = el("div", "stack");
+  const status = badge("Loading releases", true);
+  let active = true;
+  let selection = 0;
+  let releases = [];
+  let request = 0;
+
+  function render(result) {
+    const {event, feeds, window_minutes: minutes, closed_before_release: closed} = result;
+    for (const canvas of detail.querySelectorAll("canvas")) chartObserver?.unobserve(canvas);
+    const radius = minutes * 60;
+    const panels = feeds.map(feed => {
+      const chart = plot("YES midpoint around the outside publication time", [
+        {coordinates: feed.quotes.filter(q => q.offset < 0).map(q => [q.offset, q.mid]),
+          color: "#84ADEC", dots: true},
+        {coordinates: feed.quotes.filter(q => q.offset > 0).map(q => [q.offset, q.mid]),
+          color: "#A8EE8B", dots: true},
+      ], {min: -radius, max: radius, referenceX: 0,
+        xLabel: offset => offset === 0 ? "Release" : `${offset > 0 ? "+" : "−"}${Math.abs(offset/60)}m`});
+      const bracket = (quote, n) => quote
+        ? `${timeOnly(quote.stamp)} · ${cents(quote.spread)} wide · ${count(n)} quotes` : "No eligible quote";
+      const source = feed.source === "book"
+        ? event.clock === "synthetic-demo" ? "Synthetic order books" : "Recorded order books"
+        : feed.source;
+      return panel(source,
+        "YES midpoint before and after publication. The dotted line marks release time.",
+        el("div", "metrics reaction-metrics",
+          metric("Latest before", pct(feed.before?.mid), bracket(feed.before, feed.pre_count)),
+          metric("First after", pct(feed.after?.mid), bracket(feed.after, feed.post_count)),
+          metric("Midpoint move", points(feed.move), feed.move == null ? "Requires quotes on both sides" : "Observed difference")),
+        chart);
+    });
+    const context = event.clock === "synthetic-demo" ? "Synthetic release and quotes for a product walkthrough."
+      : "Published values follow the supplied clock. Market links added later are retrospective.";
+    const publication = panel(event.title, `${venue(event.venue)} · ${event.market_id}`,
+        facts([["Publication", instant(event.available_ts)], ["Release vintage", event.revision ? "Revision" : "First recorded"],
+          ["Published value", `${event.series} · ${fmt(event.value)}`],
+          ["Observation period ends", date(event.valid_ts)], ["Trading close", instant(event.close_ts)]]),
+        note(context),
+        closed ? note("Trading or resolution ended by publication. This market cannot measure a post-release move.") : null);
+    if (!panels.length) panels.push(panel("Quote coverage", "No eligible two-sided quotes in this window."));
+    detail.replaceChildren(...(closed ? [publication, ...panels] : [...panels, publication]));
+  }
+
+  async function load(index) {
+    if (!releases.length) return;
+    selection = index;
+    const revision = ++request;
+    const event = releases[index];
+    for (const [i, button] of [...feedPanel.children].entries()) {
+      button.setAttribute("aria-pressed", String(i === index));
+    }
+    const query = new URLSearchParams({venue: event.venue, id: event.market_id,
+      source: event.source, series: event.series, at: event.available_ts, valid: event.valid_ts,
+      minutes: windowInput.value});
+    try {
+      const result = await get("/api/releases?" + query);
+      if (active && revision === request) render(result);
+    } catch (error) {
+      if (active && revision === request) detail.replaceChildren(note(error.message));
+    }
+  }
+
+  windowInput.addEventListener("change", () => load(selection));
+  get("/api/releases").then(data => {
+    if (!active) return;
+    releases = data.releases;
+    status.textContent = releases.length && releases.every(event => event.clock === "synthetic-demo")
+      ? `${count(releases.length)} synthetic examples` : `${count(releases.length)} market links`;
+    if (!releases.length) {
+      feedPanel.replaceChildren(note("Import a timestamped release CSV and bind its series to a market to start."));
+      return;
+    }
+    feedPanel.replaceChildren(...releases.map((event, index) => {
+      const button = el("button", "release-option",
+        el("small", "", `${instant(event.available_ts)} · ${venue(event.venue)}`),
+        el("strong", "", event.title),
+        el("span", "", `${event.source} · ${event.series}${event.revision ? " · revision" : ""}`));
+      button.addEventListener("click", () => load(index));
+      return button;
+    }));
+    load(0);
+  }).catch(error => {
+    if (active) {
+      status.textContent = "Releases unavailable";
+      feedPanel.replaceChildren(note(error.message));
+    }
+  });
+  return {stop: () => {active = false;},
+    nodes: [heading("Event study", "Release reaction", "Align market odds with the publication time of outside data.", status),
+      el("div", "release-layout", panel("Release tape", "Select a market and publication.", el("div", "controls", label),
+        feedPanel), detail)]};
+}
+
+async function route() {
+  const active = ++navigation;
+  disposeView();
+  disposeView = () => {};
+  const key = Object.hasOwn(tabs, location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+  document.querySelector("#breadcrumb").textContent = `RESEARCH / ${tabs[key].toUpperCase()}`;
+  for (const item of document.querySelectorAll("nav a")) {
+    if (item.dataset.tab === key) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+  }
+  if (chartObserver) chartObserver.disconnect();
+  if (key === "live" || key === "wallets") content.removeAttribute("aria-live");
+  else content.setAttribute("aria-live", "polite");
+  if (key === "markets") {
+    content.replaceChildren(...explorer());
+    return;
+  }
+  if (key === "live" || key === "wallets" || key === "releases") {
+    if (key === "releases") document.querySelector("#snapshot").textContent = "PUBLICATION TIME / UTC";
+    const view = {live: liveTerminal, wallets: walletTracker, releases: releaseTape}[key]();
+    disposeView = view.stop;
+    content.replaceChildren(...view.nodes);
+    return;
+  }
+  try {
+    if (key === "overview" || !report) {
+      const current = await get("/api/report");
+      if (active !== navigation) return;
+      report = current;
+    }
+    document.querySelector("#snapshot").textContent = `REPORT ${report.asof.slice(0, 10)} UTC`;
+    const view = { overview, calibration, liquidity, replay: paper }[key];
+    content.replaceChildren(...view(report));
+  } catch (error) {
+    if (active !== navigation) return;
+    document.querySelector("#snapshot").textContent = "REPORT UNAVAILABLE";
+    content.replaceChildren(heading("Local SQLite", tabs[key], error.message),
+      panel("Market data", "", el("p", "", "The market explorer is available independently of the report.")));
+  }
+}
+
+window.addEventListener("hashchange", route);
+route();
+
+const timeOnly = value => value == null ? "—" : new Date(value * 1000).toISOString().slice(11, 19) + "Z";
+const signed = value => value == null ? "—" : (value >= 0 ? "+" : "−") + dollars.format(Math.abs(value));
+const abbrev = wallet => wallet.slice(0, 8) + "…" + wallet.slice(-5);
+
+function updateCaptureChoices(input, currentLabel, captures, field) {
+  const selected = input.value;
+  const current = el("option", "", currentLabel);
+  current.value = "";
+  input.replaceChildren(current, ...captures.map(row => {
+    const option = el("option", "", `Capture #${row.id} · ${timeOnly(row[field])}`);
+    option.value = row[field];
+    option.selected = selected === String(row[field]);
+    return option;
+  }));
+}
+
+function walletName(member) {
+  const name = member.username?.trim();
+  return name && !/^0x[0-9a-f]{40}(-\d+)?$/i.test(name) ? name : abbrev(member.wallet);
+}
+
+function stateChip(message, good) {
+  return el("span", good ? "feed-state online" : "feed-state", el("span", "indicator"), message);
+}
+function clearChart(container) {
+  const canvas = container.querySelector("canvas");
+  if (canvas && chartObserver) chartObserver.unobserve(canvas);
+}
+function deckLadder(book) {
+  const levels = [...book.bids.slice(0, 8), ...book.asks.slice(0, 8)];
+  const weight = Math.max(1, ...levels.map(level => level[1]));
+  const legRows = (side, items) => el("div", "ladder", el("h3", "", side), items.slice(0, 8).map(([p, q]) => {
+    const depth = el("progress", "");
+    depth.max = weight;
+    depth.value = q;
+    return el("div", "ladder-level", depth, el("strong", "", cents(p)), el("span", "", fmt(q)));
+  }), items.length ? null : el("p", "", "No displayed size."));
+  return el("div", "depth-rows", legRows("Bids", book.bids), legRows("Asks", book.asks));
+}
+function matchLegs(match) {
+  return table(["Kalshi", "Polymarket", "State", "Size", "Fees", "Net", "Mismatch floor"],
+    match.legs.map(leg => [
+      leg.kalshi_side.toUpperCase(), leg.poly_side.toUpperCase(), leg.status, fmt(leg.size),
+      leg.fees == null ? "—" : dollars.format(leg.fees), signed(leg.net), signed(leg.mismatch_floor),
+    ]));
+}
+
+function liveTerminal() {
+  const priceArea = el("div", "terminal-table");
+  const matchArea = el("div", "terminal-table");
+  const selectedMatch = el("div");
+  const gapArea = el("div", "depth-history");
+  let gapKey;
+  const bookArea = el("div");
+  const metricsArea = el("div", "metrics");
+  const status = stateChip("Reading collector", false);
+  const [sourceLabel, source] = select("Capture venues", [["polymarket", "Polymarket"], ["both", "Both venues"], ["kalshi", "Kalshi"]]);
+  const start = el("button", "start-capture", "Record for 90s");
+  const captureError = el("p", "table-note");
+  let launching = false;
+  let running = false;
+  const [windowLabel, windowInput] = select("Book time", [["", "Live"]]);
+  const [sizeLabel, size] = select("Target contracts", [[5, "5"], [25, "25"], [50, "50"], [100, "100"]]);
+  size.value = "25";
+  const filter = el("input");
+  filter.type = "search";
+  filter.placeholder = "Question or market ID";
+  const switchers = el("div", "controls");
+  let chosen = null;
+  let chosenPair = null;
+  let outcome = "yes";
+  let active = true;
+  let timer;
+  let generation = 0;
+
+  function renderBook(b) {
+    clearChart(bookArea);
+    const side = b.sides[outcome];
+    const buckets = b.history.filter(p => p.bid != null && p.ask != null && p.bid < p.ask);
+    const bounds = buckets.length ? [buckets[0].ts, buckets.at(-1).ts] : [];
+    const chart = bounds.length && bounds[0] < bounds[1] ? plot(
+      "First outcome best bid and best ask over recorded snapshots.",
+      [{ coordinates: buckets.map(x => [x.ts, x.bid]), color: "#A8EE8B" },
+       { coordinates: buckets.map(x => [x.ts, x.ask]), color: "#84ADEC" }],
+      { min: bounds[0], max: bounds[1], time: true, showTime: true }) : null;
+    const buttons = ["yes", "no"].map(key => {
+      const button = el("button", key === outcome ? "chosen" : "", b.labels[key]);
+      button.setAttribute("aria-pressed", String(key === outcome));
+      button.addEventListener("click", () => {
+        outcome = key;
+        renderBook(b);
+      });
+      return button;
+    });
+    bookArea.replaceChildren(panel(b.title, `${venue(b.venue)} · ${b.market_id}`,
+      el("div", "controls", buttons,
+        side ? stateChip(`${side.fresh ? "Fresh" : "Stale"} · ${timeOnly(side.ts)}`, side.fresh) : null),
+      side ? deckLadder(side) : el("p", "", "No depth for this outcome."),
+      chart ? el("div", "depth-history", el("h3", "", `${b.labels.yes} spread history`), chart,
+        el("div", "legend", el("span", "", el("i"), "Best bid"),
+          el("span", "", el("i", "ask-line"), "Best ask"))) : null));
+  }
+
+  async function setMarket(pair) {
+    chosen = pair;
+    outcome = "yes";
+    await refresh();
+  }
+
+  function renderPair(m) {
+    const items = [["kalshi", m.kalshi_id], ["polymarket", m.poly_id]].map(([exchange, key]) => {
+      const button = el("button", "", `Inspect ${venue(exchange)}`);
+      button.addEventListener("click", () => setMarket([exchange, key]));
+      return button;
+    });
+    switchers.replaceChildren(...items);
+    selectedMatch.replaceChildren(panel("Depth and cost by direction", m.kalshi_title,
+      matchLegs(m), switchers, gapArea,
+      note(m.reason || "The match comes from the imported candidate list. A quoted gap assumes the settlement rules agree.",
+        m.review === "reviewed" ? "Rules reviewed" : m.review === "rejected" ? "Rejected" : "Provisional match")));
+  }
+
+  async function renderGapHistory(m) {
+    const query = new URLSearchParams({ kalshi: m.kalshi_id, poly: m.poly_id, size: size.value });
+    if (windowInput.value) query.set("at", windowInput.value);
+    const key = query.toString();
+    gapKey = key;
+    try {
+      const data = await get("/api/match-history?" + query);
+      if (!active || gapKey !== key) return;
+      clearChart(gapArea);
+      const rows = data.history;
+      if (!rows.length) {
+        gapArea.replaceChildren(el("p", "", m.review === "rejected" ? "Rule differences exclude this pair."
+          : "No synchronized, fee-priced snapshots in this window."));
+        return;
+      }
+      const min = rows[0].ts;
+      const max = rows.at(-1).ts;
+      const values = rows.map(r => r.net_per_share);
+      const lower = Math.min(-.002, ...values);
+      const upper = Math.max(.002, ...values);
+      gapArea.replaceChildren(el("h3", "", "Recorded net gap per share"),
+        plot("Best net gap per share after venue fees. Zero is break-even.", [
+          { coordinates: [[min - 1, 0], [max + 1, 0]], color: "#788991", dashed: true },
+          { coordinates: rows.map(r => [r.ts, r.net_per_share]), color: "#A8EE8B", dots: true },
+        ], { min: min - 1, max: max + 1, low: lower, high: upper, showTime: true, yLabel: cents }),
+        el("p", "", `${count(rows.length)} synchronized snapshots · last ${cents(rows.at(-1).net_per_share)} at ${timeOnly(max)}`));
+    } catch (err) {
+      if (active && gapKey === key) gapArea.replaceChildren(el("p", "", err.message));
+    }
+  }
+
+  function renderLive(data) {
+    const capture = data.capture;
+    running = Boolean(capture?.running || data.capture_control?.busy);
+    start.disabled = running || launching;
+    if (data.capture_control?.error) captureError.textContent = data.capture_control.error;
+    else if (running || captureError.textContent === "Starting a manual capture.") captureError.textContent = "";
+    start.textContent = running ? "Recording…" : "Record for 90s";
+    const runState = running ? "Capture running" : "Capture idle";
+    status.className = capture?.running ? "feed-state online" : "feed-state";
+    status.replaceChildren(el("span", "indicator"), runState);
+    updateCaptureChoices(windowInput, "Live", data.capture_windows, "last_cycle_ts");
+    document.querySelector("#snapshot").textContent = windowInput.value
+      ? `REPLAY ${timeOnly(data.priced_at)}` : `FEED ${timeOnly(data.now)}`;
+    const newest = Math.max(0, ...data.counts.map(row => row.ts || 0));
+    const priced = data.matches.filter(m => m.best != null).length;
+    const reviewed = data.matches.filter(m => m.review === "reviewed" && m.best > 0).length;
+    metricsArea.replaceChildren(windowInput.value ? metric("Book replay time", timeOnly(data.priced_at), "End of recorded capture")
+      : metric("Latest snapshot", newest ? timeOnly(newest) : "—",
+        newest ? `${count(data.now - newest)} seconds ago` : "Awaiting capture"),
+    metric("Stored book sides", count(data.counts.reduce((n, r) => n + r.depth_sides, 0)),
+      data.counts.map(r => `${venue(r.venue)} ${count(r.depth_sides)}`).join(" · ")),
+    metric("Synchronized pairs", count(priced), `Priced at up to ${size.value} contracts`),
+    metric("Reviewed positive gaps", count(reviewed), capture?.running ? "Current fee schedules" : "Requires fresh books"));
+    const browse = data.recent.map(row => {
+      const b = el("button", "market-link", row.title);
+      b.addEventListener("click", () => setMarket([row.venue, row.market_id]));
+      return [b, venue(row.venue), timeOnly(row.ts)];
+    });
+    priceArea.replaceChildren(table(["Recent market", "Venue", "Book UTC"], browse),
+      capture?.detail ? note(capture.detail, runState) : null);
+    matchArea.replaceChildren(table(["Match candidate", "Review", "Net/share", "Books UTC"],
+      data.matches.map(m => {
+        const b = el("button", "market-link", m.kalshi_title);
+        b.addEventListener("click", () => {
+          chosenPair = [m.kalshi_id, m.poly_id];
+          renderPair(m);
+          renderGapHistory(m);
+        });
+        return [el("div", "", b, el("small", "", m.poly_title)), m.review,
+          m.best == null ? "—" : el("span", m.best > 0 ? "good" : "", cents(m.best)),
+          `${timeOnly(m.kalshi_ts)} / ${timeOnly(m.poly_ts)}`];
+      })));
+    const match = data.matches.find(m => chosenPair && m.kalshi_id === chosenPair[0] && m.poly_id === chosenPair[1]);
+    if (match) {
+      renderPair(match);
+      renderGapHistory(match);
+    }
+    if (!chosen && data.recent.length) chosen = [data.recent[0].venue, data.recent[0].market_id];
+  }
+
+  async function refresh() {
+    clearTimeout(timer);
+    const revision = ++generation;
+    try {
+      const p = new URLSearchParams({ size: size.value, q: filter.value.trim() });
+      if (windowInput.value) p.set("at", windowInput.value);
+      const data = await get("/api/live?" + p);
+      if (!active || revision !== generation) return;
+      renderLive(data);
+      if (chosen) {
+        const query = new URLSearchParams({ venue: chosen[0], id: chosen[1] });
+        if (windowInput.value) query.set("at", windowInput.value);
+        const book = await get("/api/depth?" + query);
+        if (active && revision === generation) renderBook(book);
+      }
+    } catch (err) {
+      if (active && revision === generation) status.replaceChildren(err.message);
+    } finally {
+      if (active && revision === generation) timer = setTimeout(refresh, 3000);
+    }
+  }
+
+  start.addEventListener("click", async () => {
+    if (launching || running) return;
+    launching = true;
+    start.disabled = true;
+    captureError.textContent = "";
+    try {
+      const control = await get("/api/capture");
+      const response = await fetch("/api/capture", {
+        method: "POST", headers: { "Content-Type": "application/json", "X-PM-Lab-Control": control.token },
+        body: JSON.stringify({ venue: source.value, seconds: 90, follow_wallets: source.value !== "kalshi" }),
+      });
+      const accepted = await response.json();
+      if (!response.ok) throw new Error(accepted.error);
+      captureError.textContent = "Starting a manual capture.";
+    } catch (err) {
+      captureError.textContent = err.message;
+    } finally {
+      launching = false;
+      if (active) refresh();
+    }
+  });
+  filter.addEventListener("input", () => {
+    clearTimeout(timer);
+    generation++;
+    timer = setTimeout(refresh, 230);
+  });
+  size.addEventListener("change", refresh);
+  windowInput.addEventListener("change", refresh);
+  refresh();
+  return { stop: () => { active = false; clearTimeout(timer); },
+    nodes: [heading("Public market data", "Live terminal",
+      "Watch books, recorded spreads, and cross-venue prices after venue fees.", status),
+    metricsArea, el("div", "layout",
+      el("div", "stack",
+        panel("Cross-venue scanner", "Candidate pairs require a rule review before their gaps can be compared as hedges.",
+          el("div", "controls", el("label", "", "Search matches", filter), sizeLabel, windowLabel), matchArea),
+        selectedMatch),
+      el("div", "stack", bookArea,
+        panel("Recorded order books", "The view refreshes from the local recorder every three seconds.",
+          el("div", "controls", sourceLabel, start), captureError, priceArea)))] };
+}
+
+function walletTracker() {
+  const [cohortLabel, cohortInput] = select("Frozen cohort", []);
+  const [markLabel, markInput] = select("Valuation", [["", "Current time"]]);
+  const metricsArea = el("div", "metrics");
+  const overviewArea = el("div");
+  const detailArea = el("div", "wallet-detail");
+  const status = stateChip("Reading cohort", false);
+  let wallet = null;
+  let active = true;
+  let revision = 0;
+  let timer;
+
+  function render(data, replay) {
+    const frozen = data.cohort;
+    document.querySelector("#snapshot").textContent = frozen ? `COHORT ${frozen.id} · ${timeOnly(frozen.frozen_ts)}` : "NO WALLET COHORT";
+    if (!frozen) {
+      status.replaceChildren("No frozen cohort");
+      overviewArea.replaceChildren(panel("Public leaderboard", "Freeze a cohort from the command line before tracking it."));
+      return;
+    }
+    status.replaceChildren(el("span", "indicator"), `${frozen.board} P&L · ${frozen.category}`);
+    const fills = replay.accounts.reduce((n, a) => n + a.fills, 0);
+    const trades = data.members.reduce((n, m) => n + m.later_trades, 0);
+    const priced = replay.accounts.filter(a => a.net_pnl != null);
+    const mark = priced.reduce((n, a) => n + a.net_pnl, 0);
+    metricsArea.replaceChildren(metric("Frozen wallets", count(data.members.length), `Selected ${instant(frozen.frozen_ts)}`),
+      metric("Post-freeze trades", count(trades), "Public activity actually seen"),
+      metric("Copy fills", count(fills), `${count(replay.accounts.filter(a => a.fills).length)} separate paper accounts`),
+      metric("Fully marked P&L", priced.length ? signed(mark) : "—",
+        priced.length ? `${count(priced.length)} accounts with fills and complete marks` : "Awaiting fills with complete marks"));
+    const accounts = new Map(replay.accounts.map(x => [x.wallet, x]));
+    const rankRows = data.members.map(m => {
+      const account = accounts.get(m.wallet);
+      const b = el("button", "market-link wallet-name", walletName(m));
+      b.title = walletName(m);
+      b.addEventListener("click", () => { wallet = m.wallet; refresh(); });
+      return [m.rank, el("div", "", b, m.username !== walletName(m) ? null : el("small", "", abbrev(m.wallet))),
+        m.pnl == null ? "—" : signed(m.pnl), count(m.later_trades), count(account?.fills),
+        account?.net_pnl == null ? "—" : signed(account.net_pnl)];
+    });
+    overviewArea.replaceChildren(panel("Frozen leaderboard", `Polymarket realized P&L at selection · ${instant(frozen.frozen_ts)}`,
+      table(["Rank", "Wallet", "Board P&L", "Later trades", "Copy fills", "Copy P&L"], rankRows),
+      note("The paper account follows only activity first observed after selection. Each wallet has its own cash and fill limits.")));
+    if (!data.wallet) {
+      detailArea.replaceChildren(panel("Wallet detail", "Select a wallet to inspect its public open positions and paper copies."));
+      return;
+    }
+    const m = data.members.find(row => row.wallet === data.wallet);
+    const a = accounts.get(data.wallet);
+    const pos = data.positions_scan;
+    const copyState = a ? facts([
+      ["Valid snapshots", count(a.eligible)], ["Signals awaiting depth", count(a.pending)],
+      ["Cash", dollars.format(a.cash)], ["Paid fees", dollars.format(a.fees)],
+      ["Realized P&L", signed(a.realized_pnl)],
+      ["Value at observed bids", a.fills ? dollars.format(a.equity_floor) : "—"],
+      ["Positions with incomplete marks", count(a.unmarked_positions)],
+      ...Object.entries(a.skip).map(([label, n]) => [label, count(n)]),
+    ]) : null;
+    const filled = (a?.ledger || []).slice().reverse().map(row => [
+      timeOnly(row.ts), row.type, row.title || row.market, row.outcome,
+      fmt(row.quantity), row.price == null ? "—" : cents(row.price), dollars.format(row.fee),
+    ]);
+    const compared = (a?.ledger || []).filter(row => row.price != null && row.wallet_price != null);
+    const executionPlot = compared.length ? plot(
+      "Wallet trade price on the horizontal axis and paper fill price on the vertical axis.",
+      [{ coordinates: [[0,0], [1,1]], color: "#788991", dashed: true },
+        ...[["buy", "#A8EE8B"], ["sell", "#84ADEC"]].map(([side, color]) => ({
+          coordinates: compared.filter(row => row.type === side).map(row => [row.wallet_price, row.price]),
+          color, dotsOnly: true,
+        }))]) : null;
+    for (const canvas of detailArea.querySelectorAll("canvas")) chartObserver?.unobserve(canvas);
+    detailArea.replaceChildren(
+      panel(walletName(m), m.wallet,
+        copyState,
+        m.latest_scan_truncated ? note("The most recent public trade scan reached its page limit.") : null,
+        pos ? note(`Positions observed ${instant(pos.observed_ts)}${pos.has_more ? " · showing the 30 largest" : ""}.`) : null),
+      executionPlot ? panel("Wallet price vs. copy fill", "Marks above the diagonal filled at a higher share price.",
+        executionPlot, el("div", "legend", el("span", "", el("i"), "Buy"),
+          el("span", "", el("i", "ask-line"), "Sell"),
+          el("span", "", el("i", "diagonal"), "Same price"))) : null,
+      panel("Paper fill ledger", "Simulated at later displayed depth, after market fees.", table(
+        ["UTC", "Action", "Contract", "Outcome", "Shares", "Price", "Fee"], filled)),
+      panel("Public open positions", "Values and P&L as reported by Polymarket.", el("div", "terminal-table", table(
+        ["Contract", "Outcome", "Shares", "Avg", "Value", "P&L"], data.positions.map(row => [
+          row.title || "Untitled market", row.outcome, fmt(row.size), cents(row.average_price),
+          row.current_value == null ? "—" : dollars.format(row.current_value), signed(row.total_pnl),
+        ])))),
+      panel("Post-freeze activity", "Source trade price and time it first reached this recorder.", table(
+        ["Contract", "Action", "Source UTC", "Seen UTC", "Price", "Shares"], data.activity.map(row => [
+          row.title, row.side, timeOnly(row.trade_ts), timeOnly(row.observed_ts), cents(row.price), fmt(row.size),
+        ]))));
+  }
+
+  async function refresh() {
+    clearTimeout(timer);
+    const current = ++revision;
+    try {
+      const query = new URLSearchParams();
+      if (cohortInput.value) query.set("cohort", cohortInput.value);
+      if (wallet) query.set("wallet", wallet);
+      if (markInput.value) query.set("at", markInput.value);
+      const data = await get("/api/wallets?" + query);
+      if (!active || current !== revision) return;
+      const selected = data.cohort?.id;
+      cohortInput.replaceChildren(...data.cohorts.map(c => {
+        const option = el("option", "", `#${c.id} · ${c.board} · ${date(c.frozen_ts)}`);
+        option.value = c.id;
+        option.selected = c.id === selected;
+        return option;
+      }));
+      updateCaptureChoices(markInput, "Current time", data.capture_windows, "finished_ts");
+      if (selected) query.set("cohort", selected);
+      query.delete("wallet");
+      if (markInput.value) query.set("at", markInput.value);
+      const replay = await get("/api/copy?" + query);
+      if (active && current === revision) render(data, replay);
+    } catch (err) {
+      if (active && current === revision) status.replaceChildren(err.message);
+    } finally {
+      if (active && current === revision) timer = setTimeout(refresh, 10000);
+    }
+  }
+
+  cohortInput.addEventListener("change", () => { wallet = null; markInput.value = ""; refresh(); });
+  markInput.addEventListener("change", refresh);
+  refresh();
+  return { stop: () => { active = false; clearTimeout(timer); },
+    nodes: [heading("Prospective paper research", "Wallet tracker",
+      "Leaderboard snapshots, public holdings, and costed copy results on later trades.", status),
+    el("div", "controls", cohortLabel, markLabel), metricsArea,
+    el("div", "layout", overviewArea, el("div", "stack", detailArea))] };
+}
