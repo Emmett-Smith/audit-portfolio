@@ -159,3 +159,29 @@ button.chosen {border-color:#577650;color:var(--accent)}
   .surface-time input {grid-column:1 / -1;grid-row:2}
   .surface-metrics .metric strong {font-size:19px}
 }
+
+.forecast-body,.forecast-audit {display:grid;gap:16px}
+.forecast-metrics {margin:0}
+.forecast-views {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px;align-items:stretch}
+.forecast-plot .chart {height:230px}
+.forecast-caption {font-size:11px}
+.forecast-legend .market {background:#b4c2d2}
+.forecast-legend .fixed {background:#e8be77}
+.forecast-legend .expanding {background:#82e4b5}
+.forecast-clock {display:grid;align-items:center;grid-template-columns:auto minmax(42px,1fr) auto;gap:8px;margin-bottom:12px;color:var(--muted);font-size:11px}
+.forecast-clock input {width:100%;min-height:24px;padding:0;accent-color:#82e4b5}
+.forecast-clock output {font:11px ui-monospace,monospace;color:#d1e6db}
+.forecast-grid {border-collapse:separate;border-spacing:2px;min-width:545px;font:11px ui-monospace,monospace}
+.forecast-grid th,.forecast-grid td {padding:6px 3px;text-align:center;border:0;border-radius:3px}
+.forecast-grid th:first-child {padding-left:8px;text-align:left}
+.forecast-grid td:first-child {padding:0}
+.forecast-grid button {width:100%;font:11px ui-monospace,monospace;min-height:30px;white-space:nowrap}
+.forecast-grid .selected button {border-color:#82e4b5;color:#adebca;background:#1c352d}
+.forecast-grid .selected td:nth-child(n+2) {box-shadow:inset 0 -2px #8bd6b8}
+.forecast-grid .forecast-higher {background:#214034;color:#abebc7}
+.forecast-grid .forecast-lower {background:#46302c;color:#f5b5a6}
+.forecast-grid .forecast-flat,.forecast-grid .forecast-blank {background:#222c34;color:#b8c4cf}
+.forecast-week-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.forecast-week-metrics .metric strong {font-size:20px}
+@media (max-width:1230px) {.forecast-views {grid-template-columns:minmax(0,1fr)}}
+@media (max-width:510px) {.forecast-week-metrics {grid-template-columns:minmax(0,1fr)}.forecast-clock {grid-template-columns:auto 1fr}.forecast-clock input {grid-row:2;grid-column:1 / -1}}

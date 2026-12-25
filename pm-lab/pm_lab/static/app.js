@@ -5,7 +5,7 @@ const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const integer = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const venues = { kalshi: "Kalshi", polymarket: "Polymarket" };
-const tabs = { overview: "Overview", live: "Live terminal", wallets: "Wallet tracker", releases: "Release reaction", ladders: "Threshold curves", options: "BTC odds surface", calibration: "Calibration", liquidity: "Microstructure",
+const tabs = { overview: "Overview", live: "Live terminal", wallets: "Wallet tracker", releases: "Release reaction", ladders: "Threshold curves", options: "BTC odds surface", forecast: "Walk-forward replay", calibration: "Calibration", liquidity: "Microstructure",
   replay: "Paper replay", markets: "Market explorer" };
 let report;
 let chartObserver;
@@ -104,8 +104,8 @@ function plot(label, series, options = {}) {
       g.textAlign = "right";
       g.fillText(options.yLabel ? options.yLabel(value) : `${i * 20}%`, box.left - 7, y + 3);
     }
-    for (let i = 0; i <= 4; i++) {
-      const x = min + (max - min) * i / 4;
+    const ticks = options.ticks ?? Array.from({length: 5}, (_, i) => min + (max - min) * i / 4);
+    for (const x of ticks) {
       const text = options.xLabel ? options.xLabel(x) : options.showTime ? timeOnly(x).slice(0, 8) : options.time ? date(x).slice(5) : `${i * 25}%`;
       g.textAlign = "center";
       g.fillText(text, putX(x), box.bottom + 19);
@@ -478,12 +478,13 @@ async function route() {
     content.replaceChildren(...explorer());
     return;
   }
-  if (["live", "wallets", "releases", "ladders", "options"].includes(key)) {
+  if (["live", "wallets", "releases", "ladders", "options", "forecast"].includes(key)) {
     if (key === "releases") document.querySelector("#snapshot").textContent = "PUBLICATION TIME / UTC";
     if (key === "ladders") document.querySelector("#snapshot").textContent = "MATCHED SNAPSHOTS / UTC";
     if (key === "options") document.querySelector("#snapshot").textContent = "SYNCHRONIZED QUOTES / UTC";
+    if (key === "forecast") document.querySelector("#snapshot").textContent = "DECISION CLOCK / UTC";
     const view = {live: liveTerminal, wallets: walletTracker, releases: releaseTape,
-      ladders: thresholdCurves, options: bitcoinSurface}[key]();
+      ladders: thresholdCurves, options: bitcoinSurface, forecast: forecastReplay}[key]();
     disposeView = view.stop;
     content.replaceChildren(...view.nodes);
     return;
@@ -1269,5 +1270,135 @@ function bitcoinSurface() {
     el("div", "surface-tables",
       panel("Settlement terms", null, termsPanel),
       panel("Selected time", null, frameTitle, rows)),
+  ]};
+}
+
+function forecastReplay() {
+  const status = badge("Loading replay", true);
+  const body = el("div", "forecast-body");
+  const bandLabel = band => `${band * 10}–${band * 10 + 10}%`;
+  const models = [
+    ["market", "Market midpoint", "#b4c2d2"],
+    ["fixed", "Initial cutoff", "#e8be77"],
+    ["expanding", "Weekly refit", "#82e4b5"],
+  ];
+  const scoreName = {brier: "Brier score", log_loss: "Log loss"};
+  const signed = value => value > 0 ? "+" + fixed(value) : fixed(value);
+  let active = true;
+
+  get("/api/walk-forward").then(data => {
+    if (!active) return;
+    if (data.schema !== 1 || !Array.isArray(data.weeks) || !data.weeks.length) {
+      throw new Error("The report is missing compatible weekly replay data.");
+    }
+    status.textContent = data.synthetic ? "Simulated data" : `${venue(data.venue)} archive`;
+
+    const [scoreLabel, metricInput] = select("Score", Object.entries(scoreName));
+    const clockInput = el("input");
+    clockInput.type = "range";
+    clockInput.min = 0;
+    clockInput.max = data.weeks.length - 1;
+    clockInput.value = Math.max(0, data.weeks.findLastIndex(week => week.scored > 0));
+    clockInput.setAttribute("aria-label", "Decision week");
+    const clockDate = el("output");
+    const results = el("div", "metrics forecast-metrics");
+    const audit = el("div", "forecast-audit");
+    const matrix = el("div", "scroll");
+    const plotArea = el("div", "forecast-plot");
+    const chartLegend = el("div", "legend forecast-legend",
+      models.map(([key, title]) => el("span", "", el("i", key), title)));
+    const explanation = el("p", "forecast-caption");
+
+    function render() {
+      const selected = Number(clockInput.value);
+      const week = data.weeks[selected];
+      const score = metricInput.value;
+      clockDate.textContent = date(week.start) + " UTC";
+      clockInput.setAttribute("aria-valuetext", clockDate.textContent);
+      const delta = data.scores.expanding?.[score] - data.scores.market?.[score];
+      const weeklyRange = data.ci.expanding?.[score];
+      results.replaceChildren(
+        metric("Scored contracts", count(data.scored), `${count(data.scored_events)} events · ${count(data.decisions)} decisions`),
+        metric("Market midpoint", fixed(data.scores.market?.[score]), scoreName[score]),
+        metric("Weekly refit", fixed(data.scores.expanding?.[score]), scoreName[score]),
+        metric("Weekly refit − midpoint", Number.isFinite(delta) ? signed(delta) : "—",
+          weeklyRange ? `95% event range ${signed(weeklyRange[0])} to ${signed(weeklyRange[1])}` : "Range needs 15 scored events"),
+      );
+
+      const raw = data.weeks.flatMap(w => models.flatMap(([key]) => w.scores[key]?.[score] ?? []));
+      const lines = models.map(([key, , color]) => ({color, dotsOnly: true, coordinates: data.weeks
+        .flatMap((w, index) => w.scores[key] ? [[index, w.scores[key][score]]] : [])}));
+      if (plotArea.firstChild instanceof HTMLCanvasElement) chartObserver?.unobserve(plotArea.firstChild);
+      if (raw.length) {
+        const lastIndex = data.weeks.length - 1;
+        const ticks = [...new Set(Array.from({length: 5}, (_, i) => Math.round(i * lastIndex / 4)))];
+        plotArea.replaceChildren(plot(`Weekly ${scoreName[score]} by model, lower is better.`, lines,
+          {max: Math.max(1, data.weeks.length - 1), low: 0, high: Math.max(.02, ...raw) * 1.12,
+            referenceX: selected, ticks, xLabel: x => date(data.weeks[x].start).slice(5),
+            yLabel: y => y.toFixed(2)}));
+      } else {
+        plotArea.replaceChildren(el("p", "table-note", "No outcomes qualify for a paired score in this replay."));
+      }
+      explanation.textContent = `Lower is better. Blank weeks lack paired scores. Scoring cutoff ${instant(data.asof)}.`;
+
+      matrix.querySelectorAll("button").forEach((button, index) => {
+        button.setAttribute("aria-pressed", String(index === selected));
+        button.closest("tr").classList.toggle("selected", index === selected);
+      });
+      const rowLabel = el("div", "forecast-week-metrics",
+        metric("Decisions", count(week.decisions), `${count(week.scored)} scored · ${week.scored_events} events`),
+        metric("Training events", count(week.expanding.events), `${count(week.expanding.markets)} known outcomes`),
+        metric("Last training outcome", week.expanding.latest_label ? date(week.expanding.latest_label) : "—",
+          week.expanding.latest_label ? instant(week.expanding.latest_label) : "No eligible labels"),
+      );
+      const outcomes = table(["Contract", "Decision UTC", "Midpoint", "Initial cutoff", "Weekly refit", "Outcome known by cutoff"],
+        week.examples.map(row => [
+          row.market_id, instant(row.decision), pct(row.market), pct(row.fixed), pct(row.expanding),
+          row.outcome == null ? "Pending or excluded" : `${row.outcome ? "Yes" : "No"} · ${date(row.settlement)}`,
+        ]));
+      audit.replaceChildren(rowLabel, table(["Forecast", scoreName[score]], models
+        .map(([key, title]) => [title, fixed(week.scores[key]?.[score])])), outcomes);
+    }
+
+    const grid = el("table", "forecast-grid");
+    grid.append(el("thead", "", el("tr", "", el("th", "", "Decision week"),
+      Array.from({length: 10}, (_, index) => el("th", "", bandLabel(index))))));
+    grid.append(el("tbody", "", data.weeks.map((week, index) => {
+      const button = el("button", "", date(week.start));
+      button.type = "button";
+      button.addEventListener("click", () => {
+        clockInput.value = index;
+        render();
+      });
+      return el("tr", "", el("td", "", button), week.bands.map(band => {
+        const value = band.adjustment;
+        const level = value == null ? "blank" : Math.abs(value) < .005 ? "flat" :
+          value > 0 ? "higher" : "lower";
+        const cell = el("td", "forecast-" + level, value == null ? "—" : points(value));
+        cell.title = `${bandLabel(band.band)} midpoint · ${band.decisions} decisions · ${fmt(band.weight)} event weight`;
+        return cell;
+      }));
+    })));
+    matrix.append(grid);
+    clockInput.addEventListener("input", render);
+    metricInput.addEventListener("change", render);
+    body.replaceChildren(results,
+      el("div", "forecast-views",
+        panel("Out-of-sample scores", "Same contracts per model. Events receive equal weight.",
+          el("div", "controls", scoreLabel), chartLegend, plotArea, explanation),
+        panel("Calibration by week", "How the weekly fit adjusts each midpoint band. Select a row to inspect its training cutoff.",
+          el("div", "forecast-clock", el("span", "", "Decision week"), clockInput, clockDate), matrix)),
+      panel("Selected week", "Training labels precede the weekly cutoff. The table shows up to 12 decisions in recorder order.", audit));
+    render();
+  }).catch(error => {
+    if (active) {
+      status.textContent = "Replay unavailable";
+      body.replaceChildren(note(error.message));
+    }
+  });
+
+  return {stop: () => { active = false; }, nodes: [
+    heading("FORECAST EVALUATION", "Walk-forward replay",
+      "Replay weekly calibration against the market midpoint and an initial-cutoff model.", status), body,
   ]};
 }

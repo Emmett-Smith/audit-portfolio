@@ -1,5 +1,6 @@
 """pm-lab command line."""
 import argparse
+from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
@@ -111,7 +112,14 @@ def cli():
     options.add_argument("location", type=Path)
     options.add_argument("--start", type=epoch, required=True)
     options.add_argument("--asof", type=epoch, required=True)
+    walk = commands.add_parser("walk-forward")
+    walk.add_argument("--venue", choices=("kalshi", "polymarket"), default="kalshi")
+    walk.add_argument("--source", default="kpm-snapshot-4h")
+    walk.add_argument("--start", type=epoch, required=True)
+    walk.add_argument("--end", type=epoch, required=True)
+    walk.add_argument("--asof", type=epoch, required=True)
     web = commands.add_parser("serve")
+    web.add_argument("--forecast-replay", type=Path)
     web.add_argument("--options-replay", type=Path)
     web.add_argument("--port", type=int, default=8776)
     web.add_argument("--report", type=Path, default=Path("data/report.json"))
@@ -194,7 +202,15 @@ def main():
     try:
         if args.command == "serve":
             from .web import serve
-            serve(args.db, args.report, args.port, args.options_replay)
+            serve(args.db, args.report, args.port, args.options_replay, args.forecast_replay)
+        elif args.command == "walk-forward":
+            from . import walkforward
+            with closing(connect(args.db, readonly=True)) as db:
+                db.execute("BEGIN")
+                quotes, histories = walkforward.read_archive(db, args.venue, args.source, args.asof)
+            report = walkforward.evaluate(quotes, histories, venue=args.venue, source=args.source,
+                                          start=args.start, end=args.end, asof=args.asof)
+            print(json.dumps(report, indent=2, allow_nan=False))
         elif args.command == "option-score":
             from . import option_surface
             events = option_surface.load(json.loads(args.location.read_text()))

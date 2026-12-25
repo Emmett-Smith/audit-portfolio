@@ -9,7 +9,7 @@ from threading import Lock, Thread
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
-from . import copy_replay, ladders, option_surface, releases, terminal, wallets
+from . import copy_replay, ladders, option_surface, releases, terminal, walkforward, wallets
 from .imports import features_asof
 from .store import connect, now, pack
 
@@ -60,7 +60,7 @@ def market_view(db, query):
             "books": books, "features": features_asof(db, venue, key, stamp), "feature_asof": stamp}
 
 
-def serve(db_path, report_path, port, options_path=None):
+def serve(db_path, report_path, port, options_path=None, forecast_path=None):
     if not 1024 <= port <= 65535:
         raise ValueError("Choose a local port from 1024 to 65535")
     db_path = Path(db_path).resolve()
@@ -74,6 +74,8 @@ def serve(db_path, report_path, port, options_path=None):
     option_frames = [{"event": event["event"], "label": event["label"], "synthetic": event["synthetic"],
                       "option_terms": event["option_terms"], "binary_terms": event["binary_terms"],
                       "differences": event["differences"], "frames": event["frames"]} for event in replay]
+
+    forecast = json.loads(Path(forecast_path).read_text()) if forecast_path else walkforward.demo()
 
     control_key = secrets.token_urlsafe(24)
     controls = Lock()
@@ -160,6 +162,8 @@ def serve(db_path, report_path, port, options_path=None):
                     with controls:
                         state = dict(job)
                     return self.response(state | {"token": control_key})
+                if url.path == "/api/walk-forward":
+                    return self.response(forecast)
                 if url.path == "/api/options":
                     return self.response({"events": option_frames})
                 if url.path == "/api/report":

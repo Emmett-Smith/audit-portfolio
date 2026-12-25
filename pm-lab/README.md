@@ -46,6 +46,14 @@ The [BTC odds surface](http://127.0.0.1:8776/#options) replays a simulated optio
 
 [Replay controls, data schema, scoring protocol, and interview questions](OPTION_SURFACE.md). No market performance is reported because the local archive has no eligible option-chain overlap.
 
+## Replay weekly forecasts
+
+The [Walk-forward replay](http://127.0.0.1:8776/#forecast) has a weekly slider, calibration heatmap, and a settlement audit. Start it offline with `python3 -m pm_lab --db data/forecast-demo.sqlite serve`.
+
+![Walk-forward dashboard with synthetic quotes and outcomes](screenshots/walk-forward-replay.png)
+
+On 454 Kalshi contracts across 61 events, weekly calibration lowered event-weighted log loss from 0.10285 to 0.08906 on the local chronological check. The paired Brier range crossed zero. The historical sample was concentrated in one decision week. See [run instructions, limitations, and interview questions](WALK_FORWARD.md).
+
 ## Run locally
 
 Python 3.12 is recommended. The collectors, SQLite storage, outside CSV joins and dashboard use the standard library. NumPy powers the research and archive imports. Pandas and PyArrow read Strategy Lab’s parquet cache.
