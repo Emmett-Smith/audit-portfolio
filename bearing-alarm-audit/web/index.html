@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bearing Alarm Audit</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="results.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="masthead"><div><span class="mark" aria-hidden="true"></span> Reliability lab</div><a href="#methods">Evaluation notes</a></header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">NASA IMS · RUN-TO-FAILURE EXPERIMENTS</p>
+      <h1>Bearing alarm audit</h1>
+      <p>Can vibration from neighboring bearings sharpen a 24-hour warning?</p>
+    </section>
+    <section class="scorecard" aria-label="Held-out results">
+      <div class="conclusion"><span class="label">Held-out run</span><strong>All three methods missed</strong><p>Every warning for the damaged bearing arrived before the 24-hour window.</p></div>
+      <div><span class="label">Combined signal</span><strong>2 <small>vs</small> 6</strong><p>Alerts on other bearings in the final 24 hours, compared with RMS.</p></div>
+      <div><span class="label">Premature alerts</span><strong>2 <small>each</small></strong><p>RMS and combined signal, across 24.2 observed bearing-weeks.</p></div>
+    </section>
+    <section class="panel" aria-labelledby="replay-title">
+      <div class="panel-header">
+        <div><h2 id="replay-title">Alert replay</h2><p id="replay-info" aria-live="polite"></p></div>
+        <div class="filters">
+          <label>Run<select id="run"></select></label>
+          <label>Bearing<select id="bearing"></select></label>
+          <label>Method<select id="method"></select></label>
+          <label>Window<select id="period"><option value="72">Last 72 hours</option><option value="168">Last 7 days</option></select></label>
+        </div>
+      </div>
+      <ul class="legend">
+        <li><i class="score"></i>Hourly max score</li>
+        <li><i class="threshold"></i>Threshold</li>
+        <li><i class="window"></i>24-hour target</li>
+        <li><i class="onset"></i>Alert onset</li>
+      </ul>
+      <canvas id="chart" role="img" aria-label="Hourly warning score and alert onsets"></canvas>
+      <p id="chart-note" class="chart-note" aria-live="polite"></p>
+    </section>
+    <div class="details">
+      <section class="panel table-panel" aria-labelledby="compare-title">
+        <h2 id="compare-title">Compare policies</h2>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Method</th><th scope="col">Damage called</th><th scope="col">Lead</th><th scope="col">Premature</th><th scope="col">Bystander</th></tr></thead>
+          <tbody id="comparison"></tbody>
+        </table></div>
+        <p id="exposure" class="note"></p>
+      </section>
+      <section class="panel table-panel" aria-labelledby="events-title">
+        <h2 id="events-title">Episode log</h2>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Before endpoint</th><th scope="col">Bearing</th><th scope="col">Outcome</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table></div>
+        <p class="note">The log includes all onsets from the selected run and method.</p>
+      </section>
+    </div>
+    <section id="methods" class="method-notes">
+      <h2>Evaluation notes</h2>
+      <p>Runs 1 and 2 set thresholds. Run 3 stayed whole for testing because bearings share a shaft and their readings are correlated. Each replay uses a 12-hour commissioning reference and three consecutive readings to open an alert.</p>
+      <p>The final snapshot stands in for the test stop. The dataset documents damage after the run and gives no time of onset. The evaluation has one damaged bearing in the holdout.</p>
+      <a href="https://data.nasa.gov/dataset/ims-bearings">NASA dataset</a>
+      <a href="https://github.com/bhavjeetsinghh/ims-bearing-label-free-early-warning/tree/8185a76c9044b4af3182510b06d0a9194ee92b18">Source feature archive</a>
+    </section>
+  </main>
+</body>
+</html>

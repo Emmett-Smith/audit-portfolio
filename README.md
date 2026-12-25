@@ -8,6 +8,7 @@ AI-assisted research demos that test engineering and forecasting assumptions. Ea
 | [Order-book fill audit](order-book-fill-audit/) | How much does assumed queue priority change simulated fills? | One historical replay cohort produced 312/2,339 full fills under a first-trade rule and 16/2,339 under displayed FIFO. |
 | [SFO taxi-out risk](sfo-taxi-risk/) | Can local and offshore weather improve a forecast of long taxi-outs? | SFO weather lowered held-out Brier from 0.1811 to 0.1743 on 29,119 domestic departures. The larger weather model scored 0.2009. |
 | [First Print GDP forecast replay](gdp-first-print/) | What do archived monthly indicators add to a forecast of the first GDP release? | Across 41 scored quarters, the bridge averaged 1.96 percentage points of absolute error versus 4.02 for GDP history alone and 1.03 for GDPNow. |
+| [Bearing alarm audit](bearing-alarm-audit/) | Can vibration from neighboring bearings improve 24-hour warnings? | All three rules missed the held-out damaged bearing. The combined rule raised two final-day alerts on other bearings versus six for RMS. |
 
 The input files are downloaded locally from their original publishers. The browser result files are reproducible locally. Screenshots show benchmark summaries and a synthetic queue example.
 
@@ -17,6 +18,7 @@ The input files are downloaded locally from their original publishers. The brows
 - Order-book uses Python 3.10+ and the standard library.
 - SFO uses Python 3.11+ and pinned NumPy.
 - First Print uses Python 3.11+ with pinned NumPy and openpyxl.
+- Bearing alarm uses Python 3.10+ and the standard library.
 - Each project includes run steps, tests, and a browser demo. The tests passed on Python 3.12 on macOS.
 
 These are assumption audits for learning and discussion. The turbofan result applies to one simulator benchmark. The order-book result applies to hypothetical orders on one historical tape.
