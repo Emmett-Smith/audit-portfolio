@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>South Rim Wildfire Replay</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="results.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Black Canyon of the Gunnison · July 2025</p>
+      <h1>South Rim fire replay</h1>
+      <p>Compare next-day mapped growth forecasts on real Colorado terrain.</p>
+    </header>
+    <div class="workspace">
+      <section class="panel replay" aria-labelledby="terrain-title">
+        <div class="panel-head"><div><h2 id="terrain-title">Terrain and growth</h2><p>Drag the surface or use arrow keys to rotate.</p></div>
+          <label>Forecast day<select id="day"></select></label>
+          <label>Method<select id="method"></select></label>
+        </div>
+        <canvas id="terrain" tabindex="0" role="img" aria-label="Three-dimensional historical South Rim terrain"></canvas>
+        <ul class="legend">
+          <li><i class="burned"></i>Previously mapped burn</li><li><i class="forecast"></i>Review forecast</li>
+          <li><i class="actual"></i>Next-day growth</li><li><i class="hit"></i>Forecast and growth</li>
+        </ul>
+        <div class="bottom"><label><input type="checkbox" id="actual" checked> Show next day</label><p id="detail" aria-live="polite"></p></div>
+      </section>
+      <section class="panel results" aria-labelledby="scores-title">
+        <div class="panel-head"><div><h2 id="scores-title">Held-out performance</h2><p id="sample"></p></div></div>
+        <p class="verdict" id="verdict"></p>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Inputs</th><th scope="col">Avg. precision</th><th scope="col">IoU</th><th scope="col">Cells found</th></tr></thead>
+          <tbody id="scores"></tbody>
+        </table></div>
+        <p class="interval" id="interval"></p>
+        <div class="notes">
+          <p>Models trained on Cameron Peak and Cedar Creek. South Rim stayed out of training and model selection. Each method nominated 200 cells per issue day.</p>
+          <p>The replay uses retrospective dated progression polygons. Airport wind is a regional proxy. The model was scored on one fire.</p>
+          <a href="https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/2025_SouthRim_COBCP000068_Progression/FeatureServer">NIFC progression archive</a>
+          <a href="https://landfire.gov/fuel/fbfm40">LANDFIRE fuel data</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
