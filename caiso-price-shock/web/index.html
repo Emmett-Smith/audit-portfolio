@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>California Grid Price Shock Replay</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="results.js?v=1"></script>
+  <script defer src="app.js?v=1"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">California ISO · May–August 2025 holdout</p>
+      <h1>When power prices jump</h1>
+      <p>Replay one-hour-ahead forecasts of real-time prices running at least $75/MWh above day-ahead.</p>
+    </header>
+    <div class="workspace">
+      <section class="panel replay" aria-labelledby="replay-title">
+        <div class="panel-head"><div><h2 id="replay-title">Hourly spread alerts</h2><p>Forecasts were issued one hour before each target.</p></div>
+        <label>UTC date<input type="date" id="day"></label></div>
+        <div class="hubs" id="hubs" aria-label="California trading hubs"></div>
+        <canvas id="chart" role="img" aria-label="Hourly price shock forecast probabilities"></canvas>
+        <p id="readout" class="readout"></p>
+      </section>
+      <section class="panel results" aria-labelledby="results-title">
+        <div class="panel-head"><div><h2 id="results-title">Held-out scores</h2><p id="sample"></p></div></div>
+        <p id="verdict" class="verdict"></p>
+        <div class="scroll"><table><thead><tr><th scope="col">Inputs</th><th scope="col">Brier ↓</th><th scope="col">Avg. precision ↑</th><th scope="col">Top 1%</th></tr></thead><tbody id="scores"></tbody></table></div>
+        <p id="interval" class="interval"></p>
+        <div class="notes">
+          <p>The baseline was selected on August 2024. Weather reports and earlier realized prices were delayed at the input cutoff. The replay uses archived prices and observed weather.</p>
+          <a href="https://oasis.caiso.com/mrioasis/logon.do">CAISO market archive</a>
+          <a href="https://mesonet.agron.iastate.edu/request/download.phtml">Airport observations</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

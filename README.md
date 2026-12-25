@@ -17,6 +17,7 @@ AI-assisted research demos that test engineering and forecasting assumptions. Ea
 | [South Rim fire replay](colorado-fire-replay/) | Does terrain, fuel, and wind improve next-day mapped growth forecasting? | The fuller model found 120 newly mapped cells versus 128 for the distance baseline across nine held-out South Rim days. |
 | [Cart–pole control audit](cartpole-control-audit/) | Which balance controller survives simulated mass and latency shifts? | LQR succeeded in 168 of 240 paired starts versus 114 for PID. Both had 44/80 rail contacts in the delay cohort. |
 | [Aurora forecast replay](aurora-forecast-replay/) | Does delayed solar wind improve three-hour Kp storm forecasts? | On the corrected full-2025 holdout, solar wind reduced Brier from 0.04194 to 0.03788 on 2,920 windows. |
+| [California grid price shock replay](caiso-price-shock/) | Can weather and earlier market conditions flag real-time price shocks? | On 8,856 held-out hub-hours, just four met the threshold. Both the baseline and full model caught one in their top 89 alerts. |
 
 The input files are downloaded locally from their original publishers. The browser result files are reproducible locally. Screenshots show benchmark summaries and a synthetic queue example.
 
