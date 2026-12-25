@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Orbital Close Approach Audit</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="orbit.js"></script>
+  <script defer src="results.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Orbital safety · 48-hour forecast</p>
+      <h1>Close approach</h1>
+      <p>Explore a synthetic near miss, then see which early warnings held up against ESA’s final risk ratings.</p>
+    </header>
+    <div class="workspace">
+      <section class="panel simulation" aria-labelledby="simulation-title">
+        <div class="panel-head"><div><h2 id="simulation-title">Synthetic orbit simulator</h2><p>Drag the globe or use the arrow keys to rotate it.</p></div><button id="jump" type="button">Show closest approach</button></div>
+        <canvas id="globe" tabindex="0" role="img" aria-label="3D synthetic orbital tracks around Earth"></canvas>
+        <ul class="legend"><li><i class="primary"></i>Spacecraft</li><li><i class="secondary"></i>Debris</li></ul>
+        <div class="switches">
+          <label>Time <output id="time-value"></output><input id="time" aria-label="Time" type="range" min="-1200" max="1200" step="1" value="-120"></label>
+          <label>Orbital radius offset <output id="offset-value"></output><input id="offset" aria-label="Orbital radius offset" type="range" min="-60" max="60" step="2" value="20"></label>
+          <label>Plane angle difference <output id="plane-value"></output><input id="plane" aria-label="Plane angle difference" type="range" min="1" max="25" step="1" value="12"></label>
+          <label>Phase offset <output id="phase-value"></output><input id="phase" aria-label="Phase offset" type="range" min="-2" max="2" step="0.05" value="0.45"></label>
+        </div>
+        <div class="distance"><div><span>Current separation</span><strong id="distance"></strong></div><div><span>Closest within ±20 min</span><strong id="minimum"></strong></div></div>
+      </section>
+      <section class="panel metrics" id="evaluation" aria-labelledby="evaluation-title">
+        <div class="panel-head"><div><h2 id="evaluation-title">ESA late-risk forecast</h2><p id="sample"></p></div></div>
+        <p class="result" id="verdict"></p>
+        <div class="comparison"><table>
+          <thead><tr><th scope="col">48-hour inputs</th><th scope="col">Avg. precision</th><th scope="col">Brier</th><th scope="col">Top 100 hits</th></tr></thead>
+          <tbody id="scores"></tbody>
+        </table></div>
+        <p class="interval" id="interval"></p>
+        <p class="curve-key"><span>Latest risk</span><span>Risk trend</span><span>Trend + tracking</span></p>
+        <canvas id="curve" role="img" aria-label="Precision and recall for latest risk, trend, and full models"></canvas>
+        <div class="benchmark-note">
+          <p>A hit is a case rated at least one in a million in the final message. The competition enriched its holdout for high-risk cases.</p>
+          <p>Published messages have anonymized event timing relative to closest approach. The synthetic orbit above is independent of this benchmark.</p>
+          <a href="https://zenodo.org/records/4463683">ESA competition dataset</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

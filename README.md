@@ -13,6 +13,7 @@ AI-assisted research demos that test engineering and forecasting assumptions. Ea
 | [Oslo bike stockout replay](bike-stockout-replay/) | Which bike-share stations will be empty in 30 minutes? | On 80,283 September station-hours, adding nearby stations and weather raised top-eight precision from 23.8% to 25.6%. |
 | [Civil flight gap audit](civil-track-gap-audit/) | How far does a position forecast drift during a reporting gap? | With simulated noise on 42 archived flights, a turn-aware filter lowered 30-second mean error from 626.9 m to 533.8 m. |
 | [Air Picture](air-picture/) | How well can a multi-target tracker coast through noisy and missing reports? | On 27,360 held-out synthetic aircraft-scans in the dense approach, a turn-aware filter cut capped error from 153 m to 102 m; adjacent ID switches rose from 68 to 74. |
+| [Orbital close approach audit](orbital-risk-replay/) | Can early conjunction reports predict the final ESA risk assessment? | On 2,070 holdout encounters, extra features found 72 high-risk cases in the top 100 versus 69 for the baseline, with higher Brier loss. |
 
 The input files are downloaded locally from their original publishers. The browser result files are reproducible locally. Screenshots show benchmark summaries and a synthetic queue example.
 
@@ -27,6 +28,7 @@ The input files are downloaded locally from their original publishers. The brows
 - Oslo stockout uses Python 3.13 with pinned NumPy, PyArrow, and scikit-learn.
 - Civil flight gap uses Python 3.13 and pinned NumPy.
 - Air Picture runs the offline replay in a modern browser. Its public-feed adapter, benchmark, and tests use Node 20 or newer.
+- Orbital close approach uses Python 3.13, Node.js for the orbit checks, and pinned scientific packages.
 - Each project includes run steps, tests, and a browser demo.
 
 These are assumption audits for learning and discussion. The turbofan result applies to one simulator benchmark. The order-book result applies to hypothetical orders on one historical tape.

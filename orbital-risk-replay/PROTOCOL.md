@@ -1,0 +1,13 @@
+# Frozen late-risk evaluation
+
+**Question.** At least 48 hours before a predicted close approach, forecast whether ESA's final archived conjunction data message assigns a collision probability of at least 1 in 1 million. The outcome is a later estimate and the acceptance threshold follows the ESA competition. It is not observation of a collision.
+
+**Partition.** Use the official ESA development and test event files, plus the released private label file. Eligible development events have an input message at or before the fixed 48-hour cutoff and a terminal message within one day of closest approach. Use the same eligibility on the official holdout labels. Each event contributes once. Split development by a stable hash of event ID for baseline selection, then fit the final comparisons on all eligible official development events. No absolute dates are present to establish a chronological event split. The test events are an externally defined, high-risk-enriched, event-level holdout.
+
+**Causal inputs.** Keep only messages with at least 2.0 days to closest approach. Select the latest of those messages and derive changes from its earlier prefix. Exclude event IDs, spacecraft IDs, orbital element fields, and per-event summaries whose time of derivation is unclear. Treat the latest miss-distance and uncertainty fields as values as reported at that issue. Near or negative time-to-approach label messages do not enter forecast arrays.
+
+**Policies.** Use identical histogram-gradient-boosting settings for all variants. The calibrated latest risk model gets the latest log risk and its forecast age. The trend model also receives earlier risk, observed high and low, slope, and message count. The full model adds latest miss distance, speed, observation counts, position covariance summaries, and reported geomagnetic values. Fix the stronger baseline by development validation average precision, with no holdout tuning.
+
+**Metrics.** Report average precision, Brier score, and how many high-risk events appear in each model's top 100. Use 1,500 paired event-bootstrap samples for the full-minus-baseline average precision interval. The full model passes when average precision gains at least 10% relative, the lower interval bound exceeds zero, and top-100 recall does not decrease. Report calibration under the challenge base rate and identify the sampling caveat.
+
+**Separate simulator.** The 3D preview uses synthetic orbital elements and a two-body Kepler model. It shows geometry and a closest sampled approach over a short interval. No operational ephemerides, simulated geometry, or user selections enter the ESA evaluation.
