@@ -12,6 +12,7 @@ AI-assisted research demos that test engineering and forecasting assumptions. Ea
 | [Battery duty-cycle audit](battery-duty-cycle/) | Does capacity forecasting transfer to variable charging? | Corrected holdout MAE was 80.4 mAh for ridge and 58.6 mAh for throughput across four cells. |
 | [Oslo bike stockout replay](bike-stockout-replay/) | Which bike-share stations will be empty in 30 minutes? | On 80,283 September station-hours, adding nearby stations and weather raised top-eight precision from 23.8% to 25.6%. |
 | [Civil flight gap audit](civil-track-gap-audit/) | How far does a position forecast drift during a reporting gap? | With simulated noise on 42 archived flights, a turn-aware filter lowered 30-second mean error from 626.9 m to 533.8 m. |
+| [Air Picture](air-picture/) | How well can a multi-target tracker coast through noisy and missing reports? | On 27,360 held-out synthetic aircraft-scans in the dense approach, a turn-aware filter cut capped error from 153 m to 102 m; adjacent ID switches rose from 68 to 74. |
 
 The input files are downloaded locally from their original publishers. The browser result files are reproducible locally. Screenshots show benchmark summaries and a synthetic queue example.
 
@@ -25,6 +26,7 @@ The input files are downloaded locally from their original publishers. The brows
 - Battery duty-cycle uses Python 3.13 with pinned NumPy and SciPy.
 - Oslo stockout uses Python 3.13 with pinned NumPy, PyArrow, and scikit-learn.
 - Civil flight gap uses Python 3.13 and pinned NumPy.
-- Each project includes run steps, tests, and a browser demo. The tests passed on Python 3.12 on macOS.
+- Air Picture runs the offline replay in a modern browser. Its public-feed adapter, benchmark, and tests use Node 20 or newer.
+- Each project includes run steps, tests, and a browser demo.
 
 These are assumption audits for learning and discussion. The turbofan result applies to one simulator benchmark. The order-book result applies to hypothetical orders on one historical tape.

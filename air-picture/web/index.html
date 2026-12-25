@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Air Picture · Civil traffic lab</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="tracker.js"></script>
+<script defer src="scenario.js"></script>
+<script defer src="land.js"></script>
+<script defer src="sector.js"></script>
+<script defer src="globe.js"></script>
+<script defer src="benchmark-data.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">◎</span><div><strong>Air Picture</strong><span>Civil traffic lab</span></div></div>
+  <div class="header-actions"><span class="mode-label" id="mode">SIMULATED REPLAY</span><button id="feed">Connect public feed</button></div>
+</header>
+<main>
+  <section class="workspace" aria-label="Tracking workspace">
+    <div class="stage">
+      <div class="map" id="map">
+        <canvas id="earth" aria-label="Interactive 3D view of estimated aircraft tracks"></canvas>
+        <div class="map-hud">
+          <p class="eyebrow">SAN FRANCISCO BAY</p>
+          <h1>Airspace<br>reconstruction</h1>
+          <p id="subheading">One scan at a time, through noise and missing returns.</p>
+        </div>
+        <div class="views" aria-label="View">
+          <button id="sector" aria-pressed="true">Sector</button><button id="world" aria-pressed="false">Globe</button>
+        </div>
+        <div class="map-bottom"><span id="map-guide">Drag to orbit · scroll to zoom</span><span>Altitude × 2.4</span></div>
+      </div>
+      <div class="playback" id="playback">
+        <button type="button" id="play" class="primary">Play</button>
+        <label class="scrubber">
+          <span class="scrub-label"><span>Replay clock</span><output id="time">01:18 / 03:00</output></span>
+          <input id="seek" type="range" min="0" max="180" value="78" aria-label="Replay clock">
+        </label>
+        <label class="speed"><span>Speed</span><select id="speed" aria-label="Replay speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option><option value="10">10×</option></select></label>
+      </div>
+      <div class="feed-status" id="feed-status" hidden role="status"></div>
+    </div>
+
+    <aside class="sidebar">
+      <section class="side-block controls">
+        <label class="scenario"><span>Replay scenario</span><select id="scenario"><option value="dropout">Receiver blackout</option><option value="coast">Coastal crossing</option><option value="dense">Dense approach</option></select></label>
+        <div class="toggles">
+          <label><input type="checkbox" id="raw" checked> Returns</label>
+          <label><input type="checkbox" id="uncertainty" checked> Uncertainty</label>
+          <label><input type="checkbox" id="truth"> Truth</label>
+          <label><input type="checkbox" id="compare"> CV baseline</label>
+        </div>
+      </section>
+
+      <section class="side-block">
+        <div class="side-header"><h2>Track roster</h2><span id="roster-count"></span></div>
+        <div id="roster" class="roster"></div>
+      </section>
+      <section class="side-block inspector">
+        <div class="side-header"><h2>Track detail</h2><span id="track-id">—</span></div>
+        <div id="detail" class="detail"></div>
+      </section>
+    </aside>
+  </section>
+
+  <section class="readout" aria-label="Run statistics">
+    <div><span>Confirmed tracks</span><strong id="confirmed">—</strong></div>
+    <div><span>Coasting</span><strong id="coasting">—</strong></div>
+    <div><span>Returns in this scan</span><strong id="returns">—</strong></div>
+    <div><span id="error-label">Frame 3D RMSE · matched</span><strong id="error">—</strong></div>
+  </section>
+  <div class="legend"><span><i class="teal"></i> Updated</span><span><i class="amber"></i> Coasting</span><span><i class="pale"></i> Raw return</span><span><i class="pink"></i> Truth layer</span><span id="cv-key" hidden><i class="baseline"></i> CV estimate</span><span class="attribution">Land and coastline by Natural Earth</span></div>
+  <details class="benchmark">
+    <summary>Held-out simulator benchmark</summary>
+    <div class="benchmark-content" id="benchmark-content"></div>
+  </details>
+</main>
+</body>
+</html>

@@ -1,0 +1,115 @@
+{
+  "tuningSeeds": [
+    2111,
+    2112,
+    2113,
+    2114
+  ],
+  "tuning": [
+    {
+      "straightNoise": 16,
+      "pooledCappedRmseM": 191.04769254128652
+    },
+    {
+      "straightNoise": 24,
+      "pooledCappedRmseM": 194.5693001371523
+    },
+    {
+      "straightNoise": 36,
+      "pooledCappedRmseM": 207.39356915278427
+    },
+    {
+      "straightNoise": 10,
+      "pooledCappedRmseM": 227.34239438394124
+    },
+    {
+      "straightNoise": 6,
+      "pooledCappedRmseM": 264.3394901633825
+    },
+    {
+      "straightNoise": 3.5,
+      "pooledCappedRmseM": 277.5781835241418
+    }
+  ],
+  "chosenCvStraightNoise": 16,
+  "seeds": [
+    8001,
+    8002,
+    8003,
+    8004,
+    8005,
+    8006,
+    8007,
+    8008,
+    8009,
+    8010,
+    8011,
+    8012,
+    8013,
+    8014,
+    8015,
+    8016
+  ],
+  "scenarios": {
+    "coast": {
+      "cv": {
+        "truthScans": 19152,
+        "cappedRmseM": 89,
+        "matchedRmseM": 89,
+        "blackoutRmseM": null,
+        "missedPct": 0,
+        "unmatchedTracksPerScan": 0.079,
+        "adjacentIdSwitches": 14
+      },
+      "imm": {
+        "truthScans": 19152,
+        "cappedRmseM": 74,
+        "matchedRmseM": 74,
+        "blackoutRmseM": null,
+        "missedPct": 0,
+        "unmatchedTracksPerScan": 0.092,
+        "adjacentIdSwitches": 29
+      }
+    },
+    "dropout": {
+      "cv": {
+        "truthScans": 19152,
+        "cappedRmseM": 268,
+        "matchedRmseM": 268,
+        "blackoutRmseM": 690,
+        "missedPct": 0,
+        "unmatchedTracksPerScan": 0.09,
+        "adjacentIdSwitches": 20
+      },
+      "imm": {
+        "truthScans": 19152,
+        "cappedRmseM": 240,
+        "matchedRmseM": 240,
+        "blackoutRmseM": 623,
+        "missedPct": 0,
+        "unmatchedTracksPerScan": 0.148,
+        "adjacentIdSwitches": 50
+      }
+    },
+    "dense": {
+      "cv": {
+        "truthScans": 27360,
+        "cappedRmseM": 153,
+        "matchedRmseM": 153,
+        "blackoutRmseM": 445,
+        "missedPct": 0,
+        "unmatchedTracksPerScan": 0.277,
+        "adjacentIdSwitches": 68
+      },
+      "imm": {
+        "truthScans": 27360,
+        "cappedRmseM": 102,
+        "matchedRmseM": 102,
+        "blackoutRmseM": 277,
+        "missedPct": 0,
+        "unmatchedTracksPerScan": 0.314,
+        "adjacentIdSwitches": 74
+      }
+    }
+  }
+}
