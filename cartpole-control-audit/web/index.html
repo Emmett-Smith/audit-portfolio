@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cart–Pole Control Audit</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="results.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Control systems · Nonlinear cart and pole</p>
+      <h1>Can it balance?</h1>
+      <p>Replay two controllers on the same simulated belt-driven rig.</p>
+    </header>
+    <div class="workspace">
+      <section class="panel" aria-labelledby="replay-title">
+        <div class="panel-head"><div><h2 id="replay-title">Paired replay</h2><p>Both controllers start from the same hanging state.</p></div>
+          <label>Trial conditions<select id="scenario"></select></label>
+          <label>Seed<select id="seed"></select></label>
+        </div>
+        <div class="split">
+          <div><h3>PID</h3><canvas id="pid" role="img" aria-label="Cascaded PID cart and pole"></canvas><p id="pid-note"></p></div>
+          <div><h3>LQR</h3><canvas id="lqr" role="img" aria-label="LQR cart and pole"></canvas><p id="lqr-note"></p></div>
+        </div>
+        <div class="transport"><button id="play" type="button">Play replay</button><label>Simulation time<input id="time" type="range" min="0" max="11.96" step="0.04" value="1.6"></label><output id="clock"></output></div>
+        <canvas id="trace" role="img" aria-label="Absolute angular error over time for PID and LQR"></canvas>
+      </section>
+      <section class="panel results" aria-labelledby="result-title">
+        <div class="panel-head"><div><h2 id="result-title">Held-out trials</h2><p>240 paired starts across three test cohorts.</p></div></div>
+        <p class="verdict" id="verdict"></p>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Cohort</th><th scope="col">PID success</th><th scope="col">LQR success</th></tr></thead>
+          <tbody id="scores"></tbody>
+        </table></div>
+        <p id="interval" class="interval"></p>
+        <p id="rails" class="interval"></p>
+        <div class="notes">
+          <p>Success requires two seconds balanced near center and no rail contact. Both controllers use the same energy swing-up and force limit.</p>
+          <p>Simulation uses perturbed masses, drag and motor delay. Real hardware performance has yet to be measured.</p>
+          <a href="https://underactuated.mit.edu/acrobot.html">MIT cart–pole reference</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
