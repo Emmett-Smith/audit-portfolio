@@ -1,0 +1,166 @@
+{
+  "groups": [
+    {
+      "venue": "kalshi",
+      "event_id": "KXCPIYOY-26JUL",
+      "label": "July headline CPI",
+      "release_utc": "2026-08-12T12:30:00Z",
+      "source_url": "https://www.bls.gov/news.release/archives/cpi_08122026.htm",
+      "markets": 10,
+      "windows": [
+        {
+          "minutes": 15,
+          "closed": 10,
+          "paired": 0,
+          "pre_only": 0,
+          "post_only": 0,
+          "split_feeds": 0,
+          "no_quotes": 0,
+          "control_paired": 0,
+          "closed_with_pre": 0
+        },
+        {
+          "minutes": 60,
+          "closed": 10,
+          "paired": 0,
+          "pre_only": 0,
+          "post_only": 0,
+          "split_feeds": 0,
+          "no_quotes": 0,
+          "control_paired": 0,
+          "closed_with_pre": 0
+        },
+        {
+          "minutes": 240,
+          "closed": 10,
+          "paired": 0,
+          "pre_only": 0,
+          "post_only": 0,
+          "split_feeds": 0,
+          "no_quotes": 0,
+          "control_paired": 0,
+          "closed_with_pre": 0
+        },
+        {
+          "minutes": 720,
+          "closed": 10,
+          "paired": 0,
+          "pre_only": 0,
+          "post_only": 0,
+          "split_feeds": 0,
+          "no_quotes": 0,
+          "control_paired": 0,
+          "closed_with_pre": 0
+        }
+      ]
+    },
+    {
+      "venue": "kalshi",
+      "event_id": "KXCPICOREYOY-26SEP",
+      "label": "September core CPI",
+      "release_utc": "2026-10-14T12:30:00Z",
+      "source_url": "https://www.bls.gov/news.release/archives/cpi_10142026.pdf",
+      "markets": 15,
+      "windows": [
+        {
+          "minutes": 15,
+          "closed": 15,
+          "paired": 0,
+          "pre_only": 0,
+          "post_only": 0,
+          "split_feeds": 0,
+          "no_quotes": 0,
+          "control_paired": 0,
+          "closed_with_pre": 0
+        },
+        {
+          "minutes": 60,
+          "closed": 15,
+          "paired": 0,
+          "pre_only": 0,
+          "post_only": 0,
+          "split_feeds": 0,
+          "no_quotes": 0,
+          "control_paired": 0,
+          "closed_with_pre": 0
+        },
+        {
+          "minutes": 240,
+          "closed": 15,
+          "paired": 0,
+          "pre_only": 0,
+          "post_only": 0,
+          "split_feeds": 0,
+          "no_quotes": 0,
+          "control_paired": 0,
+          "closed_with_pre": 0
+        },
+        {
+          "minutes": 720,
+          "closed": 15,
+          "paired": 0,
+          "pre_only": 0,
+          "post_only": 0,
+          "split_feeds": 0,
+          "no_quotes": 0,
+          "control_paired": 0,
+          "closed_with_pre": 4
+        }
+      ]
+    },
+    {
+      "venue": "kalshi",
+      "event_id": "KXGDP-26OCT30",
+      "label": "Q3 advance GDP",
+      "release_utc": "2026-10-29T12:30:00Z",
+      "source_url": "https://www.bea.gov/news/2026/gdp-advance-estimate-3rd-quarter-2026",
+      "markets": 7,
+      "windows": [
+        {
+          "minutes": 15,
+          "closed": 0,
+          "paired": 0,
+          "pre_only": 0,
+          "post_only": 0,
+          "split_feeds": 0,
+          "no_quotes": 7,
+          "control_paired": 0,
+          "closed_with_pre": 0
+        },
+        {
+          "minutes": 60,
+          "closed": 0,
+          "paired": 0,
+          "pre_only": 0,
+          "post_only": 0,
+          "split_feeds": 0,
+          "no_quotes": 7,
+          "control_paired": 0,
+          "closed_with_pre": 0
+        },
+        {
+          "minutes": 240,
+          "closed": 0,
+          "paired": 0,
+          "pre_only": 4,
+          "post_only": 0,
+          "split_feeds": 0,
+          "no_quotes": 3,
+          "control_paired": 0,
+          "closed_with_pre": 0
+        },
+        {
+          "minutes": 720,
+          "closed": 0,
+          "paired": 0,
+          "pre_only": 4,
+          "post_only": 0,
+          "split_feeds": 0,
+          "no_quotes": 3,
+          "control_paired": 0,
+          "closed_with_pre": 0
+        }
+      ]
+    }
+  ]
+}

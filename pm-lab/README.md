@@ -11,22 +11,11 @@ python3 -m pm_lab --db data/release-demo.sqlite seed-release-demo
 python3 -m pm_lab --db data/release-demo.sqlite serve
 ```
 
-Open [Release reaction](http://127.0.0.1:8776/#releases). Start with the autumn inflation contract, change the time window, then select the contract that closes before publication. The demo includes three synthetic contracts and works without venue access. Use an empty database path on the first run. To replay an existing demo database, run only the second command.
+Open [Release reaction](http://127.0.0.1:8776/#releases). Focus the publication clock and press Left to move before the release, then Right to advance through the first new quote. Change the window or choose the contract that closes before publication. The replay uses three synthetic contracts. Use an empty database path on the first run. To reopen the same demo, run only the server command.
 
-![Release reaction with a synthetic CPI publication](screenshots/release-reaction.png)
+![Inflation contract at the first post-release quote in the synthetic replay](screenshots/release-clock-replay.png)
 
-The release view shows the latest pre-release and first post-release two-sided midpoint from each feed. Time windows are 15 minutes, 1 hour, 4 hours or 12 hours on either side. The comparison requires both quotes from the same feed and omits one-price candles, quotes at the release second and quotes at or after the recorded close or first known settlement. Archived samples and recorded books appear separately. Releases use the supplied publication clock and revisions keep their own time. A market-to-series mapping added later supports retrospective analysis.
-
-**Real-data check.** At 12:30 UTC on October 14, 2026, the BLS published September headline inflation of 3.7% year over year. We aligned that release with the 15 archived Kalshi September core-CPI threshold contracts as related market context. All 15 closed at 12:25 UTC. Four had usable quotes in the preceding 12 hours, and zero had eligible quotes after publication. A before-and-after move is unmeasurable on this sample. The screenshot illustrates the synthetic demonstration only. [BLS release](https://www.bls.gov/news.release/archives/cpi_10142026.pdf)
-
-For your own sample, import a CSV of timestamped releases and link its series to an existing market:
-
-```bash
-python -m pm_lab import-csv releases.csv
-python -m pm_lab bind kalshi CONTRACT_ID BLS 'Headline CPI YoY (%)'
-```
-
-Quote movements are descriptive. A forecast requires a separate holdout with published features and a price baseline. See [the project entry and interview notes](LINKEDIN.md).
+**Historical audit.** Across three official releases and 32 Kalshi contracts, 25 CPI contracts closed before publication and seven GDP contracts lacked a same-feed pair of eligible quotes. Zero contracts supported a before-and-after comparison at any of the four windows. The previous-day comparison is illustrated with synthetic quotes. [Method, release sources, reproduction, and interview questions](RELEASE_REPLAY.md).
 
 ## From threshold odds to an outcome distribution
 

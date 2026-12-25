@@ -120,6 +120,14 @@ function plot(label, series, options = {}) {
       g.stroke();
       g.setLineDash([]);
     }
+    if (options.cursorX != null) {
+      const x = putX(options.cursorX);
+      g.strokeStyle = "#A8EE8B";
+      g.beginPath();
+      g.moveTo(x, box.top);
+      g.lineTo(x, box.bottom);
+      g.stroke();
+    }
     for (const { coordinates, color, dashed, dots, dotsOnly } of series) {
       g.strokeStyle = color;
       g.fillStyle = color;
@@ -369,46 +377,124 @@ function releaseTape() {
   const feedPanel = el("div", "release-list");
   const detail = el("div", "stack");
   const status = badge("Loading releases", true);
+  const archivePanel = el("div", "archive-coverage");
+  let archive = null;
   let active = true;
   let selection = 0;
   let releases = [];
   let request = 0;
 
+  const offsetLabel = seconds => {
+    if (seconds === 0) return "Publication";
+    const minutes = Math.floor(Math.abs(seconds) / 60);
+    const remainder = Math.abs(seconds) % 60;
+    const sign = seconds > 0 ? "+" : "−";
+    return sign + (minutes ? minutes + "m " : "") + (remainder || !minutes ? remainder + "s" : "");
+  };
+
+  function showArchive() {
+    if (!archive) return;
+    const minutes = Number(windowInput.value);
+    const rows = archive.groups.map(group => {
+      const coverage = group.windows.find(window => window.minutes === minutes);
+      const publication = el("a", "", group.label);
+      publication.href = group.source_url;
+      publication.target = "_blank";
+      publication.rel = "noopener noreferrer";
+      const incomplete = coverage.pre_only + coverage.post_only + coverage.split_feeds + coverage.no_quotes;
+      return [el("div", "", publication, el("small", "", instant(Date.parse(group.release_utc) / 1000))),
+        count(group.markets),
+        count(coverage.closed),
+        count(incomplete),
+        count(coverage.paired),
+        count(coverage.control_paired)];
+    });
+    archivePanel.replaceChildren(panel("Historical quote coverage",
+      "Public release clocks joined to exact Kalshi event IDs. Each contract is counted once.",
+      table(["Publication", "Contracts", "Closed by release", "Open with incomplete quotes",
+        "Two-sided bracket", "Also bracketed yesterday"], rows),
+      el("p", "table-note", "A bracket requires a fresh quote on both sides of publication from the same feed.")));
+  }
+
   function render(result) {
     const {event, feeds, window_minutes: minutes, closed_before_release: closed} = result;
     for (const canvas of detail.querySelectorAll("canvas")) chartObserver?.unobserve(canvas);
     const radius = minutes * 60;
-    const panels = feeds.map(feed => {
-      const chart = plot("YES midpoint around the outside publication time", [
-        {coordinates: feed.quotes.filter(q => q.offset < 0).map(q => [q.offset, q.mid]),
-          color: "#84ADEC", dots: true},
-        {coordinates: feed.quotes.filter(q => q.offset > 0).map(q => [q.offset, q.mid]),
-          color: "#A8EE8B", dots: true},
-      ], {min: -radius, max: radius, referenceX: 0,
-        xLabel: offset => offset === 0 ? "Release" : `${offset > 0 ? "+" : "−"}${Math.abs(offset/60)}m`});
-      const bracket = (quote, n) => quote
-        ? `${timeOnly(quote.stamp)} · ${cents(quote.spread)} wide · ${count(n)} quotes` : "No eligible quote";
-      const source = feed.source === "book"
-        ? event.clock === "synthetic-demo" ? "Synthetic order books" : "Recorded order books"
-        : feed.source;
-      return panel(source,
-        "YES midpoint before and after publication. The dotted line marks release time.",
-        el("div", "metrics reaction-metrics",
-          metric("Latest before", pct(feed.before?.mid), bracket(feed.before, feed.pre_count)),
-          metric("First after", pct(feed.after?.mid), bracket(feed.after, feed.post_count)),
-          metric("Midpoint move", points(feed.move), feed.move == null ? "Requires quotes on both sides" : "Observed difference")),
-        chart);
+    const offsets = [...new Set([0, ...feeds.flatMap(feed => feed.quotes.map(quote => quote.offset))])]
+      .sort((left, right) => left - right);
+    const slider = el("input", "release-slider");
+    slider.type = "range";
+    slider.min = "0";
+    slider.max = String(offsets.length - 1);
+    slider.value = String(offsets.indexOf(0));
+    slider.setAttribute("aria-label", "Release replay clock");
+    const clock = el("output", "release-stamp");
+    const jump = el("button", "", "Jump to publication");
+    jump.addEventListener("click", () => {
+      slider.value = String(offsets.indexOf(0));
+      update();
     });
-    const context = event.clock === "synthetic-demo" ? "Synthetic release and quotes for a product walkthrough."
-      : "Published values follow the supplied clock. Market links added later are retrospective.";
-    const publication = panel(event.title, `${venue(event.venue)} · ${event.market_id}`,
-        facts([["Publication", instant(event.available_ts)], ["Release vintage", event.revision ? "Revision" : "First recorded"],
-          ["Published value", `${event.series} · ${fmt(event.value)}`],
-          ["Observation period ends", date(event.valid_ts)], ["Trading close", instant(event.close_ts)]]),
-        note(context),
-        closed ? note("Trading or resolution ended by publication. This market cannot measure a post-release move.") : null);
-    if (!panels.length) panels.push(panel("Quote coverage", "No eligible two-sided quotes in this window."));
-    detail.replaceChildren(...(closed ? [publication, ...panels] : [...panels, publication]));
+    const plotArea = el("div", "stack");
+    const published = el("div", "");
+    function update() {
+      const cursor = offsets[Number(slider.value)];
+      const label = offsetLabel(cursor);
+      clock.textContent = label;
+      slider.setAttribute("aria-valuetext", label);
+      published.replaceChildren(facts([
+        ["Publication", instant(event.available_ts)],
+        ["Value on replay clock", cursor < 0 ? "Awaiting publication" : event.series + " · " + fmt(event.value)],
+        ["Release vintage", event.revision ? "Revision" : "First recorded"],
+        ["Observation period ends", date(event.valid_ts)],
+        ["Trading cutoff", instant(result.cutoff)],
+      ]));
+      for (const canvas of plotArea.querySelectorAll("canvas")) chartObserver?.unobserve(canvas);
+      const panels = feeds.map(feed => {
+        const before = feed.before && feed.before.offset <= cursor ? feed.before : null;
+        const after = feed.after && feed.after.offset <= cursor ? feed.after : null;
+        const visible = feed.quotes.filter(q => q.offset <= cursor);
+        const chart = plot("YES midpoints visible at replay time", [
+          {coordinates: visible.filter(q => q.offset < 0).map(q => [q.offset, q.mid]),
+            color: "#84ADEC", dots: true},
+          {coordinates: visible.filter(q => q.offset > 0).map(q => [q.offset, q.mid]),
+            color: "#A8EE8B", dots: true},
+        ], {min: -radius, max: radius, referenceX: 0, cursorX: cursor === 0 ? null : cursor,
+          xLabel: offset => offset === 0 ? "Release" : offsetLabel(offset).trim()});
+        const quoteTime = quote => quote
+          ? offsetLabel(quote.offset) + " · " + cents(quote.spread) + " wide"
+          : "Awaiting eligible quote";
+        const source = feed.source === "book"
+          ? event.clock === "synthetic-demo" ? "Synthetic order books" : "Recorded order books"
+          : feed.source;
+        const comparable = before && after;
+        const range = comparable ? feed.quote_move_range.map(points).join(" to ") : "Requires both quotes";
+        const context = comparable && feed.control.move != null
+          ? "Same-feed midpoint move around the same UTC time one day earlier."
+          : "Requires a release bracket and both previous-day quotes.";
+        return panel(source, null,
+          el("div", "metrics reaction-metrics",
+            metric("Last before", pct(before?.mid), quoteTime(before)),
+            metric("First after", pct(after?.mid), quoteTime(after)),
+            metric("Midpoint move", points(comparable ? feed.move : null), range + (comparable ? " across bid/ask" : "")),
+            metric("Previous-day move", points(comparable ? feed.control.move : null), context)),
+          chart);
+      });
+      if (!panels.length) panels.push(panel("Quote coverage", "No eligible two-sided quotes in this window."));
+      plotArea.replaceChildren(...panels);
+    }
+
+    slider.addEventListener("input", update);
+    const context = event.clock === "synthetic-demo" ? "Synthetic release and quotes."
+      : event.mapped_ts > event.available_ts
+        ? "The market link was added after publication."
+        : "The replay follows the supplied public release clock.";
+    const publication = panel(event.title, venue(event.venue) + " · " + event.market_id,
+      published, note(context),
+      closed ? note("Trading or resolution ended by publication. This market cannot measure a post-release move.") : null);
+    const replayClock = panel("Publication clock", "Step through observations in the order they became visible.",
+      el("div", "release-clock", clock, slider, jump));
+    detail.replaceChildren(...(closed ? [publication, replayClock, plotArea] : [replayClock, plotArea, publication]));
+    update();
   }
 
   async function load(index) {
@@ -430,7 +516,17 @@ function releaseTape() {
     }
   }
 
-  windowInput.addEventListener("change", () => load(selection));
+  windowInput.addEventListener("change", () => {
+    showArchive();
+    load(selection);
+  });
+  get("/macro-coverage.json").then(data => {
+    if (!active) return;
+    archive = data;
+    showArchive();
+  }).catch(error => {
+    if (active) archivePanel.replaceChildren(note(error.message));
+  });
   get("/api/releases").then(data => {
     if (!active) return;
     releases = data.releases;
@@ -458,7 +554,7 @@ function releaseTape() {
   return {stop: () => {active = false;},
     nodes: [heading("Event study", "Release reaction", "Align market odds with the publication time of outside data.", status),
       el("div", "release-layout", panel("Release tape", "Select a market and publication.", el("div", "controls", label),
-        feedPanel), detail)]};
+        feedPanel), detail), archivePanel]};
 }
 
 async function route() {

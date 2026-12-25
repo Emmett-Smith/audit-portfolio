@@ -16,6 +16,8 @@ def cli():
     commands = p.add_subparsers(dest="command", required=True)
     commands.add_parser("init")
     commands.add_parser("seed-release-demo")
+    audit = commands.add_parser("release-audit", help="Audit quote coverage around official release clocks")
+    audit.add_argument("manifest", type=Path)
     source = commands.add_parser("import-kpm")
     source.add_argument("--from", dest="location", type=Path, default=Path("~/kpm-quant/research_data"))
     source.add_argument("--stride-hours", type=int, choices=(1, 2, 4, 6, 12, 24), default=4)
@@ -203,6 +205,12 @@ def main():
         if args.command == "serve":
             from .web import serve
             serve(args.db, args.report, args.port, args.options_replay, args.forecast_replay)
+        elif args.command == "release-audit":
+            from .releases import coverage_audit
+            with closing(connect(args.db, readonly=True)) as db, args.manifest.open(newline="") as manifest:
+                db.execute("BEGIN")
+                audit = coverage_audit(db, manifest)
+            print(json.dumps(audit, indent=2, allow_nan=False))
         elif args.command == "walk-forward":
             from . import walkforward
             with closing(connect(args.db, readonly=True)) as db:

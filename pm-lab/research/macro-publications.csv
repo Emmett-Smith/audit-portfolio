@@ -1,0 +1,4 @@
+venue,event_id,label,release_utc,source_url
+kalshi,KXCPIYOY-26JUL,July headline CPI,2026-08-12T12:30:00Z,https://www.bls.gov/news.release/archives/cpi_08122026.htm
+kalshi,KXCPICOREYOY-26SEP,September core CPI,2026-10-14T12:30:00Z,https://www.bls.gov/news.release/archives/cpi_10142026.pdf
+kalshi,KXGDP-26OCT30,Q3 advance GDP,2026-10-29T12:30:00Z,https://www.bea.gov/news/2026/gdp-advance-estimate-3rd-quarter-2026

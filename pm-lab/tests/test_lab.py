@@ -1,12 +1,13 @@
 from contextlib import closing
 from decimal import Decimal
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
 from pm_lab.collect import fee_terms, poly_market, save_book
 from pm_lab.imports import asof, features_asof
-from pm_lab.releases import reaction, release_feed
+from pm_lab.releases import coverage_audit, reaction, release_feed
 from pm_lab.replay import fees, replay
 from pm_lab.research import Sample, cohort, known_outcomes
 from pm_lab.store import MARKET_SQL, QUOTE_SQL, connect, settlement
@@ -136,6 +137,58 @@ class LabTest(unittest.TestCase):
         book, = reaction(self.db, release, 15)["feeds"]
         self.assertIsNone(book["after"])
         self.assertIsNone(book["move"])
+
+    def test_release_replay_filters_preissued_quotes_and_pairs_control_with_same_feed(self):
+        stamp = 200_000
+        self.market("A", "E", close=stamp + 7200)
+        quotes = [
+            (stamp-86430, stamp-86430, "book", .25, .27),
+            (stamp-86355, stamp-86355, "book", .26, .28),
+            (stamp-50, stamp-50, "book", .30, .34),
+            (stamp-1, stamp+1, "book", .39, .43),
+            (stamp, stamp+2, "book", .40, .44),
+            (stamp+25, stamp+10, "book", .42, .46),
+            (stamp+30, stamp+35, "book", .47, .53),
+            (stamp+40, stamp+40, "kpm-snapshot-4h", .62, .66),
+        ]
+        self.db.executemany(QUOTE_SQL, [
+            ("kalshi", "A", event, source, available, bid, ask, None, None, available)
+            for event, available, source, bid, ask in quotes
+        ])
+        event = {"venue": "kalshi", "market_id": "A", "available_ts": stamp, "close_ts": stamp+7200}
+        result = reaction(self.db, event, 15)
+        book, archive = result["feeds"]
+        self.assertEqual([q["offset"] for q in book["quotes"]], [-50, 35])
+        self.assertAlmostEqual(book["move"], .18)
+        self.assertAlmostEqual(book["quote_move_range"][0], .13)
+        self.assertAlmostEqual(book["quote_move_range"][1], .23)
+        self.assertAlmostEqual(book["control"]["move"], .01)
+        self.assertIsNone(archive["control"]["move"])
+        self.assertIsNone(archive["move"])
+
+    def test_release_audit_retains_no_quote_contracts_and_exact_event_boundaries(self):
+        stamp = 200_000
+        self.market("closed", "E", close=stamp-2)
+        self.market("quiet", "E")
+        self.market("split", "E")
+        self.market("book", "E")
+        self.market("other", "OTHER")
+        self.quote("closed", stamp-3)
+        self.quote("split", stamp-5)
+        for market_id, offset in (("split", 5), ("book", -6), ("book", 6), ("other", 8)):
+            ts = stamp + offset
+            self.db.execute(QUOTE_SQL, ("kalshi", market_id, ts, "book", ts, .25, .29,
+                                        None, None, ts))
+        manifest = StringIO("venue,event_id,release_utc\n"
+                            "kalshi,E,1970-01-03T07:33:20Z\n"
+                            "kalshi,MISSING,1970-01-03T07:33:20Z\n")
+        group, missing = coverage_audit(self.db, manifest)["groups"]
+        self.assertEqual(group["markets"], 4)
+        self.assertEqual(missing["markets"], 0)
+        for window in group["windows"]:
+            self.assertEqual((window["closed"], window["closed_with_pre"], window["no_quotes"],
+                              window["split_feeds"], window["paired"], window["control_paired"]),
+                             (1, 1, 1, 1, 1, 0))
 
     def test_search_treats_wildcards_as_literal_text(self):
         self.market("ABC_DEF")

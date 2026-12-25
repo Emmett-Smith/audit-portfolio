@@ -28,6 +28,13 @@ def seed(db):
                 (venue,key,stamp+offset,"book",stamp+offset,mid-.015,mid+.015,None,None,stamp+offset)
                 for offset, mid in zip(offsets, values) if stamp+offset < close
             ))
+            if key != "DEMO-CLOSED":
+                control = stamp - 86400
+                db.executemany(QUOTE_SQL, (
+                    (venue, key, control+offset, "book", control+offset,
+                     mid-.015, mid+.015, None, None, control+offset)
+                    for offset, mid in ((-60, values[7] - .02), (50, values[7] - .01), (180, values[7]))
+                ))
         seed_ladder(db, stamp)
     return {"synthetic_markets": len(cases), "synthetic_ladder_strikes": 7,
             "release_utc": "2026-10-14T12:30:00Z"}

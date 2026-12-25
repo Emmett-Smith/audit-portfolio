@@ -147,7 +147,8 @@ def serve(db_path, report_path, port, options_path=None, forecast_path=None):
             url = urlsplit(self.path)
             assets = {"/": ("index.html", "text/html; charset=utf-8"),
                       "/style.css": ("style.css", "text/css; charset=utf-8"),
-                      "/app.js": ("app.js", "text/javascript; charset=utf-8")}
+                      "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+                      "/macro-coverage.json": ("macro-coverage.json", "application/json; charset=utf-8")}
             try:
                 query = parse_qs(url.query, max_num_fields=20)
             except ValueError:
