@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Battery Duty-Cycle Audit</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="results.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">NASA PCoE · RANDOMIZED BATTERY USAGE</p>
+      <h1>Forecast across a<br>charging change.</h1>
+      <p class="lede">Predict capacity two reference tests ahead when a battery’s recharge schedule changes.</p>
+      <div class="protocol"><span><b>Training</b> 4 full-recharge cells</span><span><b>Holdout</b> 4 variable-recharge cells</span></div>
+    </header>
+    <section id="results" class="summary" aria-label="Held-out scores">
+      <div class="metric verdict"><span>Preset decision</span><strong id="win"></strong><p id="reason"></p></div>
+      <div class="metric"><span>Selected baseline</span><strong id="baseline-error"></strong><p id="baseline-name"></p></div>
+      <div class="metric"><span>Transferred ridge</span><strong id="ridge-error"></strong><p>Mean absolute error across cells</p></div>
+    </section>
+    <div class="analysis">
+      <section class="panel" aria-labelledby="chart-title">
+        <div class="panel-head">
+          <div><h2 id="chart-title">Capacity replay</h2><p>Forecasts are drawn at their target checkpoints.</p></div>
+          <label class="control">Held-out cell<select id="cell"></select></label>
+        </div>
+        <ul class="legend">
+          <li><i class="actual"></i>Measured</li><li><i class="base"></i><span id="baseline-key"></span></li><li><i class="ridge"></i>Ridge</li>
+        </ul>
+        <canvas id="chart" role="img" aria-label="Capacity forecasts by checkpoint"></canvas>
+        <div class="inspect">
+          <label class="control">Issue → target<select id="checkpoint"></select></label>
+          <p id="checkpoint-info" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="panel comparison" aria-labelledby="table-title">
+        <h2 id="table-title">Error by cell</h2>
+        <p>Mean absolute error in mAh</p>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Cell</th><th scope="col">Last&nbsp;value</th><th scope="col">Throughput</th><th scope="col">Ridge</th></tr></thead>
+          <tbody id="cells"></tbody>
+        </table></div>
+        <div class="split">
+          <p>Development compared whole cells and locked the baseline and ridge penalty before the four variable-recharge cells were scored.</p>
+          <p>The recharge ratio was outside the development range in <strong id="support-count"></strong> forecasts. Eighty-two forecasts came from four cells.</p>
+        </div>
+      </section>
+    </div>
+    <footer>Corrected replay after removing impossible training temperatures. <a href="https://zenodo.org/records/15277374">Public NASA experiment archive</a></footer>
+  </main>
+</body>
+</html>
