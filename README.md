@@ -19,6 +19,9 @@ AI-assisted research demos that test engineering and forecasting assumptions. Ea
 | [Aurora forecast replay](aurora-forecast-replay/) | Does delayed solar wind improve three-hour Kp storm forecasts? | On the corrected full-2025 holdout, solar wind reduced Brier from 0.04194 to 0.03788 on 2,920 windows. |
 | [California grid price shock replay](caiso-price-shock/) | Can weather and earlier market conditions flag real-time price shocks? | On 8,856 held-out hub-hours, just four met the threshold. Both the baseline and full model caught one in their top 89 alerts. |
 | [PM Lab](pm-lab/) | Can public data releases be matched to trading-time prediction market quotes? | All 15 archived September core-CPI contracts closed five minutes before the BLS release. The browser demo reproduces valid and missing quote windows with synthetic data. |
+| [PM Lab weather replay](pm-lab/WEATHER_REPLAY.md) | Can station data and NWS guidance beat a prediction market on Denver's daily high? | No. On 149 held-out brackets the market's noon midpoint scored 0.4008 log loss versus 0.6326 for the weather model. |
+| [Crosswind forecast](crosswind-forecast/) | Does joining four public sources improve one-to-three-hour crosswind forecasts? | Log loss fell from 0.1122 for a simple blend to 0.1041 at 8 fitted airports, and from 0.1673 to 0.1592 at 4 unseen ones. |
+| [Congestion fee and taxis](congestion-fee-taxis/) | Did New York's congestion fee change taxi trips? | Can't tell. The estimate was +1.6%, while the same method was off by up to 5% on made-up dates. |
 
 The input files are downloaded locally from their original publishers. The browser result files are reproducible locally. Screenshots show benchmark summaries and a synthetic queue example.
 
@@ -34,6 +37,7 @@ The input files are downloaded locally from their original publishers. The brows
 - Civil flight gap uses Python 3.13 and pinned NumPy.
 - Air Picture runs the offline replay in a modern browser. Its public-feed adapter, benchmark, and tests use Node 20 or newer.
 - Orbital close approach uses Python 3.13, Node.js for the orbit checks, and pinned scientific packages.
+- Crosswind and congestion fee use Python with pinned packages.
 - Each project includes run steps, tests, and a browser demo.
 
 These are assumption audits for learning and discussion. The turbofan result applies to one simulator benchmark. The order-book result applies to hypothetical orders on one historical tape.

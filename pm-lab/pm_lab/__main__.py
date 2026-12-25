@@ -122,6 +122,7 @@ def cli():
     walk.add_argument("--asof", type=epoch, required=True)
     web = commands.add_parser("serve")
     web.add_argument("--forecast-replay", type=Path)
+    web.add_argument("--weather-replay", type=Path)
     web.add_argument("--options-replay", type=Path)
     web.add_argument("--port", type=int, default=8776)
     web.add_argument("--report", type=Path, default=Path("data/report.json"))
@@ -204,7 +205,7 @@ def main():
     try:
         if args.command == "serve":
             from .web import serve
-            serve(args.db, args.report, args.port, args.options_replay, args.forecast_replay)
+            serve(args.db, args.report, args.port, args.options_replay, args.forecast_replay, args.weather_replay)
         elif args.command == "release-audit":
             from .releases import coverage_audit
             with closing(connect(args.db, readonly=True)) as db, args.manifest.open(newline="") as manifest:

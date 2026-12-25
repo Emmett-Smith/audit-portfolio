@@ -1,0 +1,24 @@
+const D = window.DATA, $ = i => document.getElementById(i), R = D.results, pct = v => Math.round(100 * v) + "%";
+$("ap").innerHTML = Object.entries(D.replay).map(([k, v]) => `<option value="${k}">${k}${v.unseen ? " *" : ""}</option>`).join("");
+const X0 = 46, X1 = 990; let cur;
+function draw() {
+  const a = D.replay[$("ap").value], d = a.leads[$("ld").value], n = d.t.length, T = d.t.map(s => Date.parse(s + "Z")), x = t => X0 + (X1 - X0) * (t - T[0]) / (T[n - 1] - T[0]), top = Math.max(25, ...d.seen.map(v => v ?? 0), ...d.taf, ...d.lamp) * 1.05, yp = p => 170 - 150 * p, yw = v => 345 - 135 * v / top;
+  const path = (v, y) => v.map((q, i) => q === null ? "" : `${i && v[i - 1] !== null && T[i] - T[i - 1] < 7.3e6 ? "L" : "M"}${x(T[i]).toFixed(1)} ${y(q).toFixed(1)}`).join(""); cur = { d, T, x, n };
+  let s = d.hit.map((h, i) => h ? `<rect x="${x(T[i] - 18e5)}" y="20" width="${x(T[0] + 36e5) - X0 + .4}" height="325" fill="var(--hit)"/>` : "").join("");
+  for (const p of [0, .5, 1]) s += `<line x1="${X0}" x2="${X1}" y1="${yp(p)}" y2="${yp(p)}" stroke="var(--line)"/><text x="${X0 - 6}" y="${yp(p) + 4}" text-anchor="end">${pct(p)}</text>`;
+  for (const v of [0, 15]) s += `<line x1="${X0}" x2="${X1}" y1="${yw(v)}" y2="${yw(v)}" stroke="var(--line)" ${v ? 'stroke-dasharray="4 4"' : ""}/><text x="${X0 - 6}" y="${yw(v) + 4}" text-anchor="end">${v} kt</text>`;
+  s += `<text x="${X0}" y="13">Forecast chance</text><text x="${X0}" y="203">Crosswind that happened</text>`;
+  d.t.forEach((t, i) => { if (t.endsWith("00:00") && x(T[i]) < 950) s += `<text x="${x(T[i])}" y="368">${new Date(T[i]).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</text>`; });
+  s += `<path d="${path(d.blend, yp)}" fill="none" stroke="var(--blend)" stroke-width="2"/><path d="${path(d.full, yp)}" fill="none" stroke="var(--full)" stroke-width="2"/><path d="${path(d.seen, yw)}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><line id="cur" y1="20" y2="345" stroke="var(--soft)" visibility="hidden"/>`;
+  $("chart").innerHTML = s; $("sub").textContent = `Runway ${a.runway}. The test week with the most 15-knot hours at this airport${a.unseen ? ", which the model never trained on" : ""}. Times are UTC.`; $("tip").textContent = "Move over the chart to read an hour.";
+}
+$("chart").onpointermove = e => { const b = $("chart").getBoundingClientRect(), px = (e.clientX - b.left) * 1000 / b.width; let k = 0; cur.T.forEach((t, i) => { if (Math.abs(cur.x(t) - px) < Math.abs(cur.x(cur.T[k]) - px)) k = i; }); const d = cur.d, l = $("cur"), q = cur.x(cur.T[k]); l.setAttribute("x1", q); l.setAttribute("x2", q); l.setAttribute("visibility", "visible");
+  $("tip").textContent = `${d.t[k].replace("T", " ")} UTC: mashup ${pct(d.full[k])}, blend ${pct(d.blend[k])}. Airport forecast ${d.taf[k]} kt, NWS guidance ${d.lamp[k]} kt. Happened: ${d.seen[k] === null ? (d.hit[k] ? "15 kt or more" : "under 15 kt") : d.seen[k] + " kt"}.`; };
+$("ap").onchange = $("ld").onchange = draw; draw();
+const L = [["persistence", "Latest wind only"], ["TAF", "Airport forecast (TAF) only"], ["LAMP", "NWS guidance (LAMP) only"], ["blend", "Simple blend of those three"], ["station", "Trees, station history only"], ["+ TAF", "Trees, plus TAF"], ["+ LAMP", "Trees, plus LAMP"], ["+ neighbours", "Trees, plus neighbors (mashup)"]];
+$("scores").innerHTML = `<thead><tr><th>Method</th><th>Log loss, 8 fitted</th><th>Log loss, 4 unseen</th><th>Brier, 8 fitted</th><th>Brier, 4 unseen</th></tr></thead><tbody>` + L.map(([k, n]) => `<tr class="${k === "+ neighbours" ? "top" : ""}"><th>${n}</th>${["logloss", "brier"].flatMap(m => ["seen", "unseen"].map(s => `<td>${R[s].methods[k][m].toFixed(4)}</td>`)).join("")}</tr>`).join("") + "</tbody>";
+$("scoresub").textContent = `Lower is better. January 2025 to November 2026, ${((R.seen.rows + R.unseen.rows) / 1e6).toFixed(2)} million forecasts over ${R.weeks} weeks, scored once.`;
+const gain = s => 100 * -R[s].vs_blend.logloss.diff / R[s].methods.blend.logloss, c = D.checks, f = (s, k) => pct(c[`caught_at_2pct_false_${s}`][k]);
+$("verdict").textContent = `Yes, by the rule set beforehand: log loss is ${gain("seen").toFixed(1)}% lower than the blend at the fitted airports and ${gain("unseen").toFixed(1)}% lower at airports it never saw. In practice the step is small. If 2% of hours below 15 knots may raise a false alarm, it catches ${f("seen", "full")} of crosswind hours instead of ${f("seen", "blend")}, and ${f("unseen", "full")} instead of ${f("unseen", "blend")} at the unseen airports.`;
+const A = Object.entries(c.airport_logloss_diff).map(([k, v]) => [k + (D.replay[k].unseen ? " *" : ""), -100 * v.diff]).sort((p, q) => q[1] - p[1]);
+$("airports").innerHTML = A.map(([k, v]) => `<div class="row"><span>${k}</span><div class="track"><div class="fill" style="width:${100 * v / A[0][1]}%"></div></div><b>${v.toFixed(1)}%</b></div>`).join("");

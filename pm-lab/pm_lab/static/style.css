@@ -195,3 +195,14 @@ button.chosen {border-color:#577650;color:var(--accent)}
 .forecast-week-metrics .metric strong {font-size:20px}
 @media (max-width:1230px) {.forecast-views {grid-template-columns:minmax(0,1fr)}}
 @media (max-width:510px) {.forecast-week-metrics {grid-template-columns:minmax(0,1fr)}.forecast-clock {grid-template-columns:auto 1fr}.forecast-clock input {grid-row:2;grid-column:1 / -1}}
+.weather-range {flex:1;min-width:170px}
+.weather-range input {width:100%;accent-color:#71dfb4}
+.weather-clock {color:#a7e8c8;min-width:118px;font-variant-numeric:tabular-nums;padding-bottom:9px}
+.weather-layout {grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.weather-body > div:last-child {margin-top:14px}
+.weather-legend {display:flex;gap:15px;flex-wrap:wrap;color:#71dfb4;font-size:11px}
+.weather-legend span:nth-child(2) {color:#78aeea}
+.weather-legend span:nth-child(3) {color:#edb86f}
+.weather-prob {display:flex;gap:8px;align-items:center;white-space:nowrap}
+.weather-prob progress {width:40px;height:5px;accent-color:#71dfb4}
+@media (max-width:1100px) {.weather-layout {grid-template-columns:1fr}}

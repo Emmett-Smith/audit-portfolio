@@ -5,7 +5,7 @@ const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const integer = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const venues = { kalshi: "Kalshi", polymarket: "Polymarket" };
-const tabs = { overview: "Overview", live: "Live terminal", wallets: "Wallet tracker", releases: "Release reaction", ladders: "Threshold curves", options: "BTC odds surface", forecast: "Walk-forward replay", calibration: "Calibration", liquidity: "Microstructure",
+const tabs = { overview: "Overview", live: "Live terminal", wallets: "Wallet tracker", releases: "Release reaction", weather: "Weather settlement", ladders: "Threshold curves", options: "BTC odds surface", forecast: "Walk-forward replay", calibration: "Calibration", liquidity: "Microstructure",
   replay: "Paper replay", markets: "Market explorer" };
 let report;
 let chartObserver;
@@ -574,13 +574,14 @@ async function route() {
     content.replaceChildren(...explorer());
     return;
   }
-  if (["live", "wallets", "releases", "ladders", "options", "forecast"].includes(key)) {
+  if (["live", "wallets", "releases", "weather", "ladders", "options", "forecast"].includes(key)) {
     if (key === "releases") document.querySelector("#snapshot").textContent = "PUBLICATION TIME / UTC";
+    if (key === "weather") document.querySelector("#snapshot").textContent = "STATION CLOCK / MST";
     if (key === "ladders") document.querySelector("#snapshot").textContent = "MATCHED SNAPSHOTS / UTC";
     if (key === "options") document.querySelector("#snapshot").textContent = "SYNCHRONIZED QUOTES / UTC";
     if (key === "forecast") document.querySelector("#snapshot").textContent = "DECISION CLOCK / UTC";
     const view = {live: liveTerminal, wallets: walletTracker, releases: releaseTape,
-      ladders: thresholdCurves, options: bitcoinSurface, forecast: forecastReplay}[key]();
+      weather: denverWeather, ladders: thresholdCurves, options: bitcoinSurface, forecast: forecastReplay}[key]();
     disposeView = view.stop;
     content.replaceChildren(...view.nodes);
     return;

@@ -17,6 +17,14 @@ Open [Release reaction](http://127.0.0.1:8776/#releases). Focus the publication 
 
 **Historical audit.** Across three official releases and 32 Kalshi contracts, 25 CPI contracts closed before publication and seven GDP contracts lacked a same-feed pair of eligible quotes. Zero contracts supported a before-and-after comparison at any of the four windows. The previous-day comparison is illustrated with synthetic quotes. [Method, release sources, reproduction, and interview questions](RELEASE_REPLAY.md).
 
+## Replay a Denver weather market
+
+Open [Weather settlement](http://127.0.0.1:8776/#weather) after starting the offline demo. Scrub from the morning station forecast to the dated climate report and final Kalshi settlement.
+
+![Denver weather replay with simulated station and market data](screenshots/denver-weather-replay.png)
+
+In the historical winter holdout, Kalshi won on both probability scores. The noon midpoint scored 0.4008 log loss versus 0.6326 for the ASOS and LAMP model, on 149 eligible brackets across 39 days. [Reproduction, data clocks, and interview questions](WEATHER_REPLAY.md).
+
 ## From threshold odds to an outcome distribution
 
 Open [Threshold curves](http://127.0.0.1:8776/#ladders) with the demo server running, then drag the timeline. The synthetic core-CPI example shows what happens when the odds of exceeding 3.0% sit above the odds of exceeding 2.8%. The chart shows the bid, ask, midpoint, and fitted exceedance curve. The right panel shows the implied probability of each interval, with both tails left open.
