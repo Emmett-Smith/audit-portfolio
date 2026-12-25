@@ -5,7 +5,7 @@ const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const integer = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const venues = { kalshi: "Kalshi", polymarket: "Polymarket" };
-const tabs = { overview: "Overview", live: "Live terminal", wallets: "Wallet tracker", releases: "Release reaction", ladders: "Threshold curves", calibration: "Calibration", liquidity: "Microstructure",
+const tabs = { overview: "Overview", live: "Live terminal", wallets: "Wallet tracker", releases: "Release reaction", ladders: "Threshold curves", options: "BTC odds surface", calibration: "Calibration", liquidity: "Microstructure",
   replay: "Paper replay", markets: "Market explorer" };
 let report;
 let chartObserver;
@@ -478,10 +478,12 @@ async function route() {
     content.replaceChildren(...explorer());
     return;
   }
-  if (["live", "wallets", "releases", "ladders"].includes(key)) {
+  if (["live", "wallets", "releases", "ladders", "options"].includes(key)) {
     if (key === "releases") document.querySelector("#snapshot").textContent = "PUBLICATION TIME / UTC";
     if (key === "ladders") document.querySelector("#snapshot").textContent = "MATCHED SNAPSHOTS / UTC";
-    const view = {live: liveTerminal, wallets: walletTracker, releases: releaseTape, ladders: thresholdCurves}[key]();
+    if (key === "options") document.querySelector("#snapshot").textContent = "SYNCHRONIZED QUOTES / UTC";
+    const view = {live: liveTerminal, wallets: walletTracker, releases: releaseTape,
+      ladders: thresholdCurves, options: bitcoinSurface}[key]();
     disposeView = view.stop;
     content.replaceChildren(...view.nodes);
     return;
@@ -1056,5 +1058,216 @@ function thresholdCurves() {
     results,
     panel("Forecast check", "Compares matched probabilities against final payouts using the latest eligible snapshot 24–48 hours before close.",
       scoreButton, scoreResult),
+  ]};
+}
+
+function bitcoinSurface() {
+  const [eventLabel, eventPicker] = select("Scenario", []);
+  const [layerLabel, layer] = select("Height and colour", [
+    ["options", "Options-implied odds"], ["market", "Binary-market midpoint"], ["gap", "Binary minus options"],
+  ]);
+  const selectedTime = el("output", "");
+  const time = el("input", "surface-slider");
+  time.type = "range";
+  time.min = "0";
+  time.step = "1";
+  const rotation = el("input", "surface-rotation");
+  rotation.type = "range";
+  rotation.min = "-55";
+  rotation.max = "55";
+  rotation.value = "-30";
+  const canvas = el("canvas", "surface-canvas");
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "3D surface of Bitcoin threshold probabilities by time and strike");
+  const source = badge("Loading", true);
+  const summary = el("div", "metrics surface-metrics");
+  const warning = el("div", "surface-warning");
+  const termsPanel = el("div", "");
+  const rows = el("div", "");
+  const frameTitle = el("p", "surface-frame-title");
+  let events = [];
+  let event = null;
+  let active = true;
+
+  function sample(point) {
+    if (!point) return null;
+    if (layer.value === "options") return point.option?.estimate ?? null;
+    return layer.value === "market" ? point.market : point.difference;
+  }
+
+  function render() {
+    if (!event || !active) return;
+    const index = +time.value;
+    const frame = event.frames[index];
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(bounds.width * ratio);
+    canvas.height = Math.round(bounds.height * ratio);
+    const g = canvas.getContext("2d");
+    g.scale(ratio, ratio);
+    const {width, height} = bounds;
+    const scale = Math.min(width * .36, height * .58);
+    const vertical = Math.min(width * .28, height * .39);
+    const yaw = +rotation.value * Math.PI / 180;
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    const dates = event.frames.map(item => item.at);
+    const strikes = [...new Set(event.frames.flatMap(item => item.points.map(point => point.strike)))].sort((a, b) => a - b);
+    const first = dates[0], last = dates.at(-1);
+    const low = strikes[0], high = strikes.at(-1);
+    const gap = layer.value === "gap";
+    const magnitude = gap ? event.frames.reduce((maximum, item) =>
+      item.points.reduce((peak, point) => Math.max(peak, Math.abs(point.difference ?? 0)), maximum), .05) : 1;
+    const normalize = value => gap ? .5 + value / (2 * magnitude) : value;
+    const project = (x, y, z) => {
+      const depth = sin * x + cos * y;
+      return [width * .51 + (cos * x - sin * y) * scale,
+        height * .64 + depth * scale * .36 - z * vertical, depth];
+    };
+    const label = (value, position, align = "center") => {
+      g.font = "11px ui-monospace, monospace";
+      g.fillStyle = "#aebcc5";
+      g.textAlign = align;
+      g.fillText(value, position[0], position[1]);
+    };
+    function line(points, color, thickness = 1) {
+      g.strokeStyle = color;
+      g.lineWidth = thickness;
+      g.beginPath();
+      points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+      g.stroke();
+    }
+    const strikeX = strike => (strike - low) / (high - low || 1) * 2 - 1;
+    const timeY = at => 1 - (at - first) / (last - first || 1) * 2;
+    for (let axis = 0; axis <= 4; axis++) {
+      const each = -1 + axis / 2;
+      line([project(each, -1, 0), project(each, 1, 0)], "#33414d");
+      line([project(-1, each, 0), project(1, each, 0)], "#33414d");
+    }
+    line([project(-1, 1, 0), project(-1, 1, 1)], "#637686");
+    for (const heightTick of [0, .5, 1]) {
+      const p = project(-1, 1, heightTick);
+      label(gap ? points((2 * heightTick - 1) * magnitude) : pct(heightTick), [p[0] - 7, p[1] + 3], "right");
+    }
+    if (strikes.length) {
+      for (const strike of new Set([low, strikes[Math.floor(strikes.length / 2)], high])) {
+        const p = project(strikeX(strike), 1, 0);
+        label("$" + count(strike), [p[0], p[1] + 16]);
+      }
+    }
+    const early = project(1.04, 1, 0), late = project(1.04, -1, 0);
+    if (width > 470) {
+      label("Earlier", [early[0] + 9, early[1] + 5], "left");
+      label("Later", [late[0] + 9, late[1] + 5], "left");
+    }
+    const maps = event.frames.map(item => new Map(item.points.map(point => [point.strike, point])));
+    const cells = [];
+    const vertex = (frameIndex, strike) => {
+      const value = sample(maps[frameIndex].get(strike));
+      return value === null ? null : project(strikeX(strike), timeY(dates[frameIndex]), normalize(value));
+    };
+    for (let i = 0; i < dates.length - 1; i++) {
+      for (let j = 0; j < strikes.length - 1; j++) {
+        const a = strikes[j], b = strikes[j + 1];
+        const plane = [vertex(i, a), vertex(i, b), vertex(i + 1, b), vertex(i + 1, a)];
+        if (plane.some(point => point === null)) continue;
+        const value = [sample(maps[i].get(a)), sample(maps[i].get(b)),
+          sample(maps[i + 1].get(a)), sample(maps[i + 1].get(b))].reduce((a, b) => a + b, 0) / 4;
+        const shade = normalize(value);
+        const hue = gap ? (value < 0 ? 268 : 25) : 218 - 82 * shade;
+        const glow = gap ? 24 + Math.abs(shade - .5) * 83 : 26 + 34 * shade;
+        cells.push({plane, shade: `hsl(${hue} 65% ${glow}%)`,
+          depth: plane.reduce((total, point) => total + point[2], 0) / 4});
+      }
+    }
+    cells.sort((a, b) => a.depth - b.depth);
+    for (const {plane, shade} of cells) {
+      g.fillStyle = shade;
+      g.beginPath();
+      plane.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+      g.closePath();
+      g.fill();
+      line([...plane, plane[0]], "#152d37aa");
+    }
+    for (let j = 0; j < strikes.length - 1; j++) {
+      const pair = [vertex(index, strikes[j]), vertex(index, strikes[j + 1])];
+      if (pair.every(Boolean)) line(pair, "#fff1c3", 2);
+    }
+  }
+
+  function inspect() {
+    if (!event) return;
+    const frame = event.frames[+time.value];
+    selectedTime.textContent = instant(frame.at);
+    const scored = frame.points.filter(point => point.difference !== null);
+    const available = frame.points.filter(point => point.option !== null);
+    const widest = scored.toSorted((a, b) => Math.abs(b.difference) - Math.abs(a.difference))[0];
+    summary.replaceChildren(
+      metric("Strike comparisons", count(scored.length), `${count(frame.points.length)} binary strikes at this time`),
+      metric("Options estimates", count(available.length), "Three synchronized calls per estimate"),
+      metric("Largest midpoint gap", points(widest?.difference), widest ? `At $${count(widest.strike)}` : "Comparison unavailable"));
+    warning.replaceChildren();
+    if (event.differences.length) {
+      warning.append(note(event.differences.join(" · ") + ". Gap display and scoring are disabled for these terms."));
+    }
+    const option = event.option_terms, binary = event.binary_terms;
+    termsPanel.replaceChildren(table(["Product", "Index", "Settles (UTC)", "Average"],
+      [["Calls", option.benchmark, instant(option.expiry), `${option.window}s`],
+       ["Binary", binary.benchmark, instant(binary.expiry), `${binary.window}s`]]));
+    frameTitle.textContent = instant(frame.at);
+    rows.replaceChildren(table(["Strike", "Binary bid–ask", "Options estimate", "Option bounds", "Midpoint gap", "Quote check"],
+      frame.points.map(point => [`$${count(point.strike)}`,
+        point.market == null ? "—" : `${pct(point.market_bid)} – ${pct(point.market_ask)}`,
+        pct(point.option?.estimate), point.option ? `${pct(point.option.lower)} – ${pct(point.option.upper)}` : "—",
+        points(point.difference), point.flag ?? "Matched terms"])));
+    render();
+  }
+
+  function selectEvent() {
+    event = events[Number(eventPicker.value)];
+    if (!event) return;
+    time.max = String(event.frames.length - 1);
+    time.value = String(Math.floor(event.frames.length * .45));
+    const gapOption = layer.querySelector('option[value="gap"]');
+    gapOption.disabled = Boolean(event.differences.length);
+    if (gapOption.disabled && layer.value === "gap") layer.value = "options";
+    source.textContent = event.synthetic ? "Synthetic price history" : "Imported price history";
+    inspect();
+  }
+
+  const observer = new ResizeObserver(render);
+  observer.observe(canvas);
+  eventPicker.addEventListener("change", selectEvent);
+  layer.addEventListener("change", render);
+  time.addEventListener("input", inspect);
+  rotation.addEventListener("input", render);
+  get("/api/options").then(data => {
+    if (!active) return;
+    events = data.events;
+    if (!events.length) {
+      source.textContent = "No replay events";
+      return;
+    }
+    eventPicker.replaceChildren(...events.map((item, i) => {
+      const option = el("option", "", item.label);
+      option.value = String(i);
+      return option;
+    }));
+    selectEvent();
+  }).catch(error => {
+    if (active) source.textContent = error.message;
+  });
+
+  return {stop: () => { active = false; observer.disconnect(); }, nodes: [
+    heading("Bitcoin / cross-market replay", "BTC odds surface",
+      "Compare the odds implied by call spreads with binary quotes at the same strikes.", source),
+    el("div", "controls", eventLabel, layerLabel, el("label", "", "Rotate surface", rotation)),
+    warning,
+    summary,
+    panel("Thresholds over time", "The cream line marks the selected time. Gaps in the mesh mark unavailable comparisons.",
+      el("label", "surface-time", "Replay time", time, selectedTime), canvas),
+    el("div", "surface-tables",
+      panel("Settlement terms", null, termsPanel),
+      panel("Selected time", null, frameTitle, rows)),
   ]};
 }

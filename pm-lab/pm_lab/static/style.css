@@ -145,3 +145,17 @@ button.chosen {border-color:#577650;color:var(--accent)}
 
 .ladder-results { display: grid; gap: 14px; margin: 14px 0; }
 .ladder-results .metrics { margin: 0; }
+
+.surface-canvas {display:block;width:100%;height:clamp(300px,43vw,450px);background:#101820;border:1px solid #2b3b49;border-radius:9px}
+.surface-metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
+.surface-time {margin-bottom:12px;grid-template-columns:auto minmax(50px,1fr) auto;align-items:center;gap:13px}
+.surface-time output,.surface-frame-title {font:11px ui-monospace,monospace;color:var(--muted)}
+.surface-rotation,.surface-slider {padding:0;accent-color:var(--accent);min-height:24px;width:100%}
+.surface-warning .callout {margin:0 0 15px;border-color:var(--warn)}
+.surface-tables {display:grid;gap:17px;margin-top:17px}
+.surface-frame-title {margin-bottom:10px}
+@media (max-width:690px) {
+  .surface-time {grid-template-columns:1fr auto}
+  .surface-time input {grid-column:1 / -1;grid-row:2}
+  .surface-metrics .metric strong {font-size:19px}
+}

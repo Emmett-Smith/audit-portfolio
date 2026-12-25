@@ -9,7 +9,7 @@ from threading import Lock, Thread
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
-from . import copy_replay, ladders, releases, terminal, wallets
+from . import copy_replay, ladders, option_surface, releases, terminal, wallets
 from .imports import features_asof
 from .store import connect, now, pack
 
@@ -60,13 +60,20 @@ def market_view(db, query):
             "books": books, "features": features_asof(db, venue, key, stamp), "feature_asof": stamp}
 
 
-def serve(db_path, report_path, port):
+def serve(db_path, report_path, port, options_path=None):
     if not 1024 <= port <= 65535:
         raise ValueError("Choose a local port from 1024 to 65535")
     db_path = Path(db_path).resolve()
     report_path = Path(report_path).resolve()
     with closing(connect(db_path)):
         pass
+
+    replay = (option_surface.load(json.loads(Path(options_path).read_text()))
+              if options_path else option_surface.demo())
+    # Outcomes never enter the replay payload. Scoring is a separate CLI operation.
+    option_frames = [{"event": event["event"], "label": event["label"], "synthetic": event["synthetic"],
+                      "option_terms": event["option_terms"], "binary_terms": event["binary_terms"],
+                      "differences": event["differences"], "frames": event["frames"]} for event in replay]
 
     control_key = secrets.token_urlsafe(24)
     controls = Lock()
@@ -153,6 +160,8 @@ def serve(db_path, report_path, port):
                     with controls:
                         state = dict(job)
                     return self.response(state | {"token": control_key})
+                if url.path == "/api/options":
+                    return self.response({"events": option_frames})
                 if url.path == "/api/report":
                     if report_path.exists():
                         return self.send(report_path.read_bytes())

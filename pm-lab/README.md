@@ -26,7 +26,7 @@ python -m pm_lab import-csv releases.csv
 python -m pm_lab bind kalshi CONTRACT_ID BLS 'Headline CPI YoY (%)'
 ```
 
-Quote movements are descriptive. A forecast requires a separate holdout with published features and a price baseline.
+Quote movements are descriptive. A forecast requires a separate holdout with published features and a price baseline. See [the project entry and interview notes](LINKEDIN.md).
 
 ## From threshold odds to an outcome distribution
 
@@ -36,7 +36,15 @@ Open [Threshold curves](http://127.0.0.1:8776/#ladders) with the demo server run
 
 The implementation uses pool-adjacent-violators isotonic regression. It merges out-of-order adjacent blocks until the equal-weight least-squares fit is nonincreasing. Consecutive differences give the probability of each intermediate range. Exact quote and availability timestamps, a single feed, identical normalized settlement wording, and a shared close time are required. Rule matching is limited to the supported macro families and uses the stored terms retrospectively. A harder strike's bid above an easier strike's ask is shown separately as a quote conflict. Displayed quotes alone do not establish executable size, costs or simultaneous fills.
 
-**Historical scoring.** The optional scorecard uses the latest synchronized snapshot 24–48 hours before the recorded close and weights events equally. A squared-error projection necessarily ties or improves Brier when settled threshold outcomes are monotone. The scorecard measures how much the projection changes the historical quotes. To score a local archive, import your own authorized data. The offline release uses synthetic inputs.
+**Historical check.** On the local archive, two events (September core CPI and October advance GDP) produced 22 scored strikes. We used the latest synchronized snapshot 24–48 hours before the recorded close. July headline CPI lacked an eligible snapshot. With equal weight per event, Brier was 0.0518974 raw and 0.0518965 fitted. The absolute change was less than 0.000001. The squared-error projection necessarily ties or improves Brier when the settled threshold outcomes are monotone. This check measures how much the structure corrects these quotes and gives no independent evidence of forecast skill. The offline demo uses synthetic data, and the local quote archive is excluded from the release bundle.
+
+## Compare Bitcoin calls with threshold-market odds
+
+The [BTC odds surface](http://127.0.0.1:8776/#options) replays a simulated option chain and binary quotes as a rotatable 3D surface. Scrub time, compare the probability layers, and switch to a case based on a real expiry mismatch. Start with `python3 -m pm_lab --db data/btc-demo.sqlite serve`. The public Kalshi example settles 30 minutes after Deribit using a different index and averaging window. The tool blocks gap reporting for those terms.
+
+![PM Lab BTC odds surface with synthetic market prices](screenshots/btc-odds-surface.png)
+
+[Replay controls, data schema, scoring protocol, and interview questions](OPTION_SURFACE.md). No market performance is reported because the local archive has no eligible option-chain overlap.
 
 ## Run locally
 
@@ -103,7 +111,12 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pm_lab study \
 
 PM Lab focuses on forecast measurement, market-data quality, and paper execution. The optional archive imports expect locally collected data in the documented input formats.
 
-## Tests and reference documentation
+## Verified on the imported sample
+
+- **Kalshi.** 971 scored markets across 293 events after the Oct 20, 2026 cutoff. Market log loss was 0.1467 and Brier was 0.0391. Logistic calibration scored 0.1413 and 0.0387, with a paired log-loss difference of −0.0053 (95% event-cluster range −0.0070 to −0.0034). Quote context improved log loss but its Brier difference was inconclusive.
+- **December-only check.** On 377 Kalshi markets, the same training cohort produced log loss of 0.0816 for logistic calibration and 0.0806 for quote context, versus 0.0873 for the market. Both also improved Brier on this slice.
+- **Polymarket.** 451 scored markets across 208 events, with baseline log loss 0.1513 and Brier 0.0393. Historical first-observed resolution times leave zero usable training labels at the cutoff.
+- **Execution.** Zero eligible historical paper fills. The archived quote panel provides no qualifying depth along the replay’s timing window. The split overlaps data explored in prior KPM work, making this a time holdout for these models and an already familiar research period. No trading edge is established.
 
 Run the focused regression tests with `python -m unittest discover -s tests -v`. Provider contracts are documented by [Kalshi API](https://docs.kalshi.com/), [Kalshi fee rounding](https://docs.kalshi.com/getting_started/fee_rounding), [Polymarket market data](https://docs.polymarket.com/market-data/prices-order-books), [Polymarket fees](https://docs.polymarket.com/trading/fees), and [Kraken OHLC](https://docs.kraken.com/api/docs/rest-api/get-ohlc-data/).
 
@@ -131,3 +144,7 @@ The cross-venue scanner imports name-matched candidates from `~/kpm-quant/matche
 Use `review-match KALSHI_TICKER POLYMARKET_ID --status reviewed --polarity same --reason '…'` after reading both stored rule texts, `--status provisional` where the terms leave basis risk, or `--status rejected` for a material discrepancy. `--polarity inverse` marks exact complementary propositions. Reviewed status is invalidated when the stored rule terms change. Matching predictions and simultaneous displayed quotes provide a comparison for research, with settlement basis and leg risk still present.
 
 The wallet tracker freezes the actual public leaderboard and its observation timestamp. Position snapshots are separate from copy signals, and show the largest 30 reported open holdings per wallet. Public board P&L is selection data and may include combos. A paper copy enters only from native trades after the freeze and requires a verified outcome token and an order book recorded after the signal first arrived. By default it gives each wallet $1,000 in independent paper cash, waits 15 seconds, allows 75 more seconds for displayed depth, caps entries at 25 shares, and refuses fills more than 3¢ away from the observed wallet price. The replay applies captured fees, limits sells to copied inventory, preserves cash, and stops multiple orders from reusing the same displayed depth in the same account. An open position with partial or stale marks shows an equity floor; P&L appears only with complete marks. The valuation selector can reproduce the end of any recent capture. The terminal can replay the corresponding books and chart the synchronized net gaps. Provider pagination limits and delayed wallet trade notifications are visible in the tracker.
+
+The frozen cohort had 14 observed post-selection trades across three Polymarket sessions. Six simulated fills across two wallets marked at **−$1.73 after fees** at 05:50:27 UTC on December 25. All three copied positions were still open. The short sample verifies execution plumbing and leaves profitability unresolved.
+
+After Kalshi’s rate limit cleared, a two-minute run recorded 140 book sides across both venues. Bitcoin versus gold differed by price benchmarks and tie terms, and the Maxwell pardon contracts differed by eligibility windows. Both are marked rejected. The Somaliland recognition match remains provisional. Seven synchronized snapshots showed the best direction at roughly **−0.70¢ per share after fees** for 25 contracts. Total depth captured across the four verification runs was 846 book sides.

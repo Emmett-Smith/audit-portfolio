@@ -107,7 +107,12 @@ def cli():
     study.add_argument("--edge", type=float, default=0.035)
     study.add_argument("--latency", type=int, default=30)
     study.add_argument("--book-window", type=int, default=1800)
+    options = commands.add_parser("option-score")
+    options.add_argument("location", type=Path)
+    options.add_argument("--start", type=epoch, required=True)
+    options.add_argument("--asof", type=epoch, required=True)
     web = commands.add_parser("serve")
+    web.add_argument("--options-replay", type=Path)
     web.add_argument("--port", type=int, default=8776)
     web.add_argument("--report", type=Path, default=Path("data/report.json"))
     return p.parse_args()
@@ -189,7 +194,11 @@ def main():
     try:
         if args.command == "serve":
             from .web import serve
-            serve(args.db, args.report, args.port)
+            serve(args.db, args.report, args.port, args.options_replay)
+        elif args.command == "option-score":
+            from . import option_surface
+            events = option_surface.load(json.loads(args.location.read_text()))
+            print(json.dumps(option_surface.score(events, args.start, args.asof), indent=2))
         else:
             with connect(args.db) as db:
                 print(json.dumps(dispatch(args, db), indent=2, allow_nan=False))
