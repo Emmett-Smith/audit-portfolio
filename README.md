@@ -1,5 +1,7 @@
 # Audit portfolio
 
+**[Open it in your browser](https://emmett-smith.github.io/audit-portfolio/)**. Nothing to install. Fourteen of the demos run there.
+
 AI-assisted research demos that test engineering and forecasting assumptions. Each project has its own setup and data-source instructions.
 
 | Project | Question | Reproduced result |
